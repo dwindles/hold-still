@@ -1042,7 +1042,7 @@ pub(super) fn choice_label(v: &str) -> String {
         // General › Color Picker (#25920): the system's picker under the system's name on Windows (elsewhere not
         // measured, so it keeps "System"), and our own picker under ours.
         "system" if cfg!(target_os = "windows") => "Windows".into(),
-        "adobe" => "PhotoCraft".into(),
+        "adobe" => photocraft_engine::brand::NAME.into(),
         "winTab" => "WinTab".into(),
         "exr" => "EXR".into(),
         // Export › Quick Export Format, as the reference application lists them (#13783).

@@ -240,7 +240,7 @@ impl AgentContext for Context {
     }
 
     fn app_name(&self) -> &str {
-        "PhotoCraft"
+        photocraft_engine::brand::NAME
     }
 
     fn instructions(&self) -> String {

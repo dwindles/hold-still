@@ -521,7 +521,7 @@ impl PhotocraftApp {
             return;
         }
         let id = crate::jobs_ui::open_failure_id(self);
-        self.framework.dialogs.open(OpenFailureAlert { id, alert: HostedAlert::new(Alert::new("PhotoCraft", failures.join("\n"))) });
+        self.framework.dialogs.open(OpenFailureAlert { id, alert: HostedAlert::new(Alert::new(photocraft_engine::brand::NAME, failures.join("\n"))) });
     }
 
     /// Start queued batch opens while job slots are free, in the order given: a refusal at the
