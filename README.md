@@ -10,6 +10,13 @@ brushes and PSD files.
 It is a modified version of [PhotoCraft](https://github.com/storytold/photocraft) by the ArtCraft
 team and its contributors, who wrote almost all of it. It is not made or endorsed by them.
 
+## Download
+
+For 64-bit Windows: get `Download-Hold-Still-<version>.zip` from the
+[latest release](https://github.com/dwindles/hold-still/releases/latest), extract all of it, and open
+`Hold Still.exe`. There is nothing to install, and it updates itself. The app isn't code-signed, so Windows
+may warn about an unknown publisher the first time.
+
 ## What this version adds
 
 | Where | What |

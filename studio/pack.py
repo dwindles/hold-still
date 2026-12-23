@@ -2,8 +2,10 @@
 
     python studio/pack.py <photocraft.exe> <models folder> <output folder>
 
-Writes <output>/Hold Still (the app's folder) and <output>/hold-still-<version>-windows-x64-portable.zip, which
-leaves out the AI models: an update keeps files that are not in it.
+Writes <output>/Hold Still (the app's folder) and the two files a release needs:
+- Download-Hold-Still-<version>.zip, the whole folder, for a first download;
+- hold-still-<version>-windows-x64-portable.zip, which the updater fetches. It leaves out the AI models: an update
+  keeps files that are not in it.
 """
 import pathlib, re, shutil, sys, zipfile
 
@@ -27,8 +29,11 @@ for name in ("cutout.onnx", "enlarge.onnx"):
     shutil.copyfile(models / name, app / "ai-models" / name)
 
 update = out / f"hold-still-{version}-windows-x64-portable.zip"
-with zipfile.ZipFile(update, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
-    for name in files:
-        z.write(app / name, name)
+full = out / f"Download-Hold-Still-{version}.zip"
+models_too = [*files, "ai-models/cutout.onnx", "ai-models/enlarge.onnx"]
+for path, prefix, names in ((update, "", files), (full, "Hold Still/", models_too)):
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+        for name in names:
+            z.write(app / name, prefix + name)
+    print(path, path.stat().st_size >> 20, "MB")
 print(app, sum(p.stat().st_size for p in app.rglob("*") if p.is_file()) >> 20, "MB")
-print(update, update.stat().st_size >> 20, "MB")

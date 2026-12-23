@@ -56,12 +56,13 @@ More than about 5 jobs fills 32 GB of memory.
 
 Passed: clippy with `-D warnings` on `ml`, `engine-core`, `engine`, `ui-egui`, `automation`, `algo` and the
 app; `xtask layers`, `panel-commands`, `parity`, `wasm`; `panic_hunt`; the library tests of the app, `automation`
-and the CLI; the AI tests with the real models; the updater's own tests.
+and the CLI; the AI tests with the real models; the updater's own tests. The last full `photocraft-ui-egui` run had 12,779
+passes and 11 failures, all of them font or translation ones listed below.
 
 Known failures, none in what this version adds:
 
 - `photocraft-ui-egui`: 8 tests need the optional font and translation packs (craft-fonts, craft-i18n), which
-  are not on this PC. 5 more pass with `PHOTOCRAFT_NO_SYSTEM_FONTS=1`, which in turn makes 2
+  are not on this PC, and which of them fail varies. 5 more pass with `PHOTOCRAFT_NO_SYSTEM_FONTS=1`, which in turn makes 2
   `font_picker_stack_tests` fail. 9 others fail only in a full run under load and pass on their own.
 - `photocraft-engine-core`: `an_installed_family_is_registered...` also fails only under load.
 - `photocraft --test it`: six `control_exit_code` tests hang. The app exits with status 2 as
@@ -70,5 +71,4 @@ Known failures, none in what this version adds:
   frozen `reg.exe` is left per such launch. Cause not found.
 
 Not run: `xtask test-corpus` (needs a separate download), `photocraft-automation --test it` since the
-rename, a full `photocraft-ui-egui` run after the last fixes (its dialogs, start screen and updater
-tests were run), and a real update from a releases page.
+rename, and a real update from a releases page.
