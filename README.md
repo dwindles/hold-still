@@ -1,0 +1,45 @@
+<p align="center"><img src="assets/app-icon/hicolor/256x256/apps/ai.storyteller.photocraft.png" width="128" height="128" alt="A crescent moon and a four-point spark on a dusk tile"></p>
+
+# Hold Still
+
+**A photo editor by [Hold On Quietly](https://holdonquietly.com)**
+
+A native image editor in Rust: layers, masks, adjustment layers, layer styles, type, vectors,
+brushes and PSD files.
+
+It is a modified version of [PhotoCraft](https://github.com/storytold/photocraft) by the ArtCraft
+team and its contributors, who wrote almost all of it. It is not made or endorsed by them.
+
+## What this version adds
+
+| Where | What |
+|---|---|
+| Filter › Creative | Bloom, Color Fringe, Film Look, Glitch, Hex Mirror, Kaleidoscope, Light Burst, Pixel Sort, Retro Dither, Tri-Tone, Tube Screen, Vignette |
+| Filter › Game Textures | Make Seamless, Normal Map |
+| Layer › Looks | Twelve one-click color looks, made of ordinary adjustment layers you can edit afterwards |
+| File › Export › Social Sizes | One picture saved at up to eleven common post, story, banner and thumbnail sizes, with an optional file size limit |
+| Image › Thumbnail Maker | Cuts out the person, adds a big title, badge, outline and background, and makes an editable thumbnail in five sizes |
+| Image › AI Cutout | Hides everything but the main person or object, with an editable mask |
+| Image › AI Enlarge | Makes a picture 2 or 4 times larger and draws in fine detail |
+| File › Export › Sprite Sheet, Image › Sprites | Pack layers into a sheet with a JSON frame list, or slice a sheet into layers |
+
+The AI tools run on your own computer, and no picture is sent anywhere. Their two model files go in
+an `ai-models` folder beside the program (`ATTRIBUTION.md` says where they come from).
+
+Like everything else in the editor, each one also works from the command line
+(`photocraft-cli commands` lists them) and through its automation server.
+
+<h4>🧰 72 tools</h4>
+Move · Artboard · Rectangular and Elliptical Marquee · Single Row Marquee · Single Column Marquee · Selection Brush · Lasso · Polygonal Lasso · Magnetic Lasso · Object Selection · Quick Selection · Magic Wand · Crop · Perspective Crop · Slice · Slice Select · Frame · Eyedropper · Color Sampler · Ruler · Note · Count · Remove · Spot Healing Brush · Healing Brush · Patch · Content-Aware Move · Red Eye · Brush · Pencil · Mixer Brush · Color Replacement · Clone Stamp · Pattern Stamp · History Brush · Art History Brush · Eraser · Background Eraser · Magic Eraser · Gradient · Paint Bucket · Outline Fill · Blur · Sharpen · Smudge · Adjustment Brush · Dodge · Burn · Sponge · Pen · Freeform Pen · Curvature Pen · Add Anchor Point · Delete Anchor Point · Convert Point · Horizontal and Vertical Type · Horizontal and Vertical Type Mask · Path Selection · Direct Selection · Rectangle · Ellipse · Triangle · Polygon · Star · Line · Custom Shape · Hand · Rotate View · Zoom
+
+## Building
+
+`cargo build --release -p photocraft -p photocraft-cli`, with the toolchain in
+`rust-toolchain.toml` and, on Windows, the Visual Studio C++ tools and the Windows SDK. The
+programs keep their original file names. To rename the app, see `crates/engine-core/src/brand.rs`.
+`studio/NOTES.md` has the state of this version.
+
+## License
+
+MIT or Apache-2.0, at your option: [`LICENSE-MIT`](LICENSE-MIT), [`LICENSE-APACHE`](LICENSE-APACHE),
+[`NOTICE`](NOTICE). Assets and adapted code are listed in [`ATTRIBUTION.md`](ATTRIBUTION.md).

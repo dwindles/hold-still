@@ -1,0 +1,6 @@
+App icon (photocraft.svg, photocraft-small.svg, photocraft-1024.png, photocraft.icns,
+photocraft.ico, hicolor/): original artwork made for this app, a crescent moon and a four-point
+spark drawn from plain shapes by studio/icon.py. No third-party material. MIT OR Apache-2.0.
+
+The photocraft-nightly.* files are the original PhotoCraft project's nightly icon, unchanged,
+MIT OR Apache-2.0. This app has no nightly channel and does not show them.

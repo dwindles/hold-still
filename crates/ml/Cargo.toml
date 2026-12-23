@@ -1,0 +1,15 @@
+[package]
+name = "photocraft-ml"
+description = "The AI tools' models, run on this computer's processor: cutting out the main subject and enlarging"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+# The browser build has no models: it says so instead of running one.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# Runs ONNX models in pure Rust (MIT OR Apache-2.0).
+rten = "0.28"
