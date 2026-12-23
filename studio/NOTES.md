@@ -49,14 +49,13 @@ More than about 5 jobs fills 32 GB of memory.
 ## Not done
 
 - AI image generation (would need the user's own service key).
-- An update has not been run end to end against a real releases page: there is none yet.
 - The app is not signed, so Windows warns about an unknown publisher.
 
 ## Test state (23 December 2026, Windows, Microsoft toolchain)
 
 Passed: clippy with `-D warnings` on `ml`, `engine-core`, `engine`, `ui-egui`, `automation`, `algo` and the
 app; `xtask layers`, `panel-commands`, `parity`, `wasm`; `panic_hunt`; the library tests of the app, `automation`
-and the CLI; the AI tests with the real models; the updater's own tests. The last full `photocraft-ui-egui` run had 12,779
+and the CLI; the AI tests with the real models; the updater's own tests; a real update from 0.24.6 to the published 0.24.7. The last full `photocraft-ui-egui` run had 12,779
 passes and 11 failures, all of them font or translation ones listed below.
 
 Known failures, none in what this version adds:
@@ -71,4 +70,4 @@ Known failures, none in what this version adds:
   frozen `reg.exe` is left per such launch. Cause not found.
 
 Not run: `xtask test-corpus` (needs a separate download), `photocraft-automation --test it` since the
-rename, and a real update from a releases page.
+rename.
