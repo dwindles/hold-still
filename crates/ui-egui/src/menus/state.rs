@@ -302,6 +302,7 @@ pub fn is_enabled(app: &PhotocraftApp, id: &str) -> bool {
         | "window.panel.iconic" => !app.workspaces.set.locked,
         "file.open" | "file.exit" | "file.clearRecent" | "file.removeRecent" | "help.about" | "help.systemInfo" | "edit.search" => true,
         "help.checkForUpdates" => app.updates_rt.available(),
+        crate::still_files::COMMAND => crate::still_files::offered(),
         crate::agent_panel::COMMAND => crate::agent_panel::offered(app),
         i if i.starts_with("file.openRecent.") => true,
         i if i.starts_with(DOCUMENT_ITEM) => true,
@@ -437,6 +438,9 @@ pub(super) fn checked(app: &PhotocraftApp, id: &str) -> Option<bool> {
     }
     if let Some(alias) = panel_alias(id) {
         return checked(app, alias);
+    }
+    if id == crate::still_files::COMMAND {
+        return Some(crate::still_files::checked(app));
     }
     // Check items stay check items with no document open (`Some(false)`, not `None`): a native
     // menu can't change an item's kind in place, so a change would rebuild the whole menu.

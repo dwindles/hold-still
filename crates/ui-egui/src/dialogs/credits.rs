@@ -77,14 +77,14 @@ pub fn credits() -> Credits {
     Credits::new(people, models, TOTAL_COMMITS)
 }
 
-/// The About tab's contents: name, blurb, version, the community button and the project links.
+/// The About tab's contents: name, blurb, version and the link to the Learn page.
 pub fn about_info(_app: &PhotocraftApp) -> AboutInfo {
     about_info_for(crate::os_window::identity(), photocraft_engine::build_info::long_version(), photocraft_engine::build_info::git_sha())
 }
 
 fn about_info_for(identity: crate::os_window::LaunchIdentity, version: String, commit: Option<&str>) -> AboutInfo {
     let nightly = identity == crate::os_window::LaunchIdentity::NightlyV1;
-    let links = vec![AboutLink::new(tl!("Original Project"), crate::links::GITHUB)];
+    let links = vec![AboutLink::new(tl!("Learn"), crate::links::LEARN)];
     let version = if nightly { nightly_about_version(&version, commit) } else { version };
     // The credit names PhotoCraft itself, so it doesn't pass through the renaming lookup.
     let blurb = format!("{}\n{}\n{}", photocraft_engine::brand::TAGLINE, tl!("A native image editor written in Rust."), photocraft_engine::brand::CREDIT);
@@ -131,7 +131,7 @@ mod nightly_about_tests {
         let expected = AboutInfo::new(photocraft_engine::brand::NAME, "", "0.23.1 (dev build)".to_owned());
         assert_eq!(info.app_name, expected.app_name);
         assert_eq!(info.version, expected.version);
-        assert_eq!(info.links.iter().map(|link| link.url.as_str()).collect::<Vec<_>>(), [crate::links::GITHUB]);
+        assert_eq!(info.links.iter().map(|link| link.url.as_str()).collect::<Vec<_>>(), [crate::links::LEARN]);
         assert!(info.community.is_none());
         assert!(format!("{:?}", info.blurb).contains("Based on PhotoCraft by the ArtCraft team"));
     }

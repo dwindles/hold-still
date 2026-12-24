@@ -115,7 +115,7 @@ fn with_nothing_to_convert_the_entry_is_enabled_and_ok_alerts() {
 }
 
 #[test]
-fn the_link_opens_the_tutorials() {
+fn the_link_opens_the_learn_page() {
     let opened: Arc<Mutex<Vec<String>>> = Arc::default();
     let seen = opened.clone();
     let services = Services {
@@ -129,7 +129,7 @@ fn the_link_opens_the_tutorials() {
     pick(&mut app);
     let mut h = crate::shortcut_dispatch::tests::app_harness(app);
     h.run_steps(3);
-    h.get_by_role_and_label(Role::Link, "Tutorials (original project)").click();
+    h.get_by_role_and_label(Role::Link, "Learn More").click();
     h.run_steps(3);
-    assert_eq!(opened.lock().unwrap().as_slice(), [crate::links::TUTORIALS.to_owned()], "one click, one page");
+    assert_eq!(opened.lock().unwrap().as_slice(), [crate::links::LEARN.to_owned()], "one click, one page");
 }

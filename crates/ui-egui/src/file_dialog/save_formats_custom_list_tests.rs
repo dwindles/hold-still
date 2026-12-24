@@ -130,7 +130,7 @@ fn the_default_list_leaves_the_type_lists_unchanged() {
     let (mut app, files) = app();
     let before: Vec<_> = ["file.saveAs", "file.saveACopy"].map(|command| ask(&mut app, &files, command)).into();
     let default: Vec<&str> = SAVE_FILTERS.iter().map(|(_, exts)| exts[0]).collect();
-    assert_eq!(before[0].0, default, "Save As offers every type in the catalogue order");
+    assert_eq!(before[0].0, still_first(&default), "Save As offers every type in the catalogue order, after the one it preselects");
     customize(&mut app, &["tif", "psd", "psb"]);
     customize(&mut app, &default);
     let after: Vec<_> = ["file.saveAs", "file.saveACopy"].map(|command| ask(&mut app, &files, command)).into();
@@ -167,9 +167,16 @@ fn file_save_of_an_openraster_file_that_cannot_hold_the_document_keeps_every_typ
     app.session.active_mut().unwrap().path = Some("/a/pic.ora".into());
     let default = ask(&mut app, &files, "file.save");
     assert_eq!(default.0.len(), SAVE_FILTERS.len());
-    assert_eq!(default.1, "pic.psd");
+    assert_eq!(default.1, "pic.still");
     customize(&mut app, &["psd", "psb"]);
     assert_eq!(ask(&mut app, &files, "file.save"), default, "the custom list doesn't apply to File › Save");
+}
+
+/// `types` with the app's own type, which Save As preselects, moved to the front.
+fn still_first<'a>(types: &[&'a str]) -> Vec<&'a str> {
+    let (mut own, rest): (Vec<_>, Vec<_>) = types.iter().partition(|ext| **ext == "still");
+    own.extend(rest);
+    own
 }
 
 /// [`app`] with the measured layered document: 64x48 RGB 8-bit, a Background and one pixel layer.
@@ -198,5 +205,5 @@ fn layered_documents_follow_the_custom_list_and_save_as_hides_the_types_that_dro
 fn a_layered_document_keeps_every_save_as_type_with_the_default_list() {
     let (mut app, files) = layered_app();
     let default: Vec<&str> = SAVE_FILTERS.iter().map(|(_, exts)| exts[0]).collect();
-    assert_eq!(ask(&mut app, &files, "file.saveAs").0, default);
+    assert_eq!(ask(&mut app, &files, "file.saveAs").0, still_first(&default));
 }

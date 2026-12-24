@@ -52,4 +52,4 @@ Check of 2026-12-02 (standards/naming.md rule 4): no mark named or containing "G
 
 ## This version's additions
 
-Named by description: Bloom, Color Fringe, Film Look, Glitch, Hex Mirror, Kaleidoscope, Light Burst, Pixel Sort, Retro Dither, Tri-Tone, Tube Screen, Vignette, Make Seamless, Normal Map, the twelve Looks, Social Sizes (sizes are named by use, such as "videoThumbnail", never by service) Sprite Sheet, Thumbnail Maker, UI Color, Accent Color, AI Cutout and AI Enlarge. No trademark search has been made for them, or for the app name "Hold Still"; make one before publishing.
+Named by description: Bloom, Color Fringe, Film Look, Glitch, Hex Mirror, Kaleidoscope, Light Burst, Pixel Sort, Retro Dither, Tri-Tone, Tube Screen, Vignette, Make Seamless, Normal Map, the twelve Looks, Social Sizes (sizes are named by use, such as "videoThumbnail", never by service) Sprite Sheet, Before and After, Show Pictures on .still Files, Thumbnail Maker, UI Color, Accent Color, AI Cutout and AI Enlarge. No trademark search has been made for them, or for the app name "Hold Still"; make one before publishing.

@@ -220,11 +220,11 @@ fn pdn_save_requests_a_native_copy_without_overwriting_the_source() {
     st.path = Some("/pics/layers.PDN".into());
     let ctx = egui::Context::default();
     menus::invoke(&mut app, &ctx, "file.save", json!({})).unwrap();
-    assert_eq!(asked_save(&files), "/pics/layers.pcraft");
-    answer(&files, chose("/pics/layers.pcraft"));
+    assert_eq!(asked_save(&files), "/pics/layers.still");
+    answer(&files, chose("/pics/layers.still"));
     app.poll_file_dialog();
-    assert_eq!(*written.borrow(), ["/pics/layers.pcraft"]);
-    assert_eq!(app.session.active().unwrap().path.as_deref(), Some("/pics/layers.pcraft"));
+    assert_eq!(*written.borrow(), ["/pics/layers.still"]);
+    assert_eq!(app.session.active().unwrap().path.as_deref(), Some("/pics/layers.still"));
 }
 
 /// A real flat JPEG import, optionally edited to contain another layer. A filename without a
@@ -282,28 +282,28 @@ fn cancel_options(app: &mut PhotocraftApp) {
 }
 
 #[test]
-fn layered_flat_source_save_defaults_to_psd_without_overwriting_source() {
+fn layered_flat_source_save_defaults_to_still_without_overwriting_source() {
     let ctx = egui::Context::default();
     for command in ["file.save", "file.saveAs"] {
         let (mut app, files, written) = jpeg_app(Some("/pics/My image.JPEG"), true);
         menus::invoke(&mut app, &ctx, command, json!({})).unwrap();
-        assert_eq!(asked_save(&files), "/pics/My image.psd", "{command}");
+        assert_eq!(asked_save(&files), "/pics/My image.still", "{command}");
         assert!(written.borrow().is_empty(), "asking where to save must not overwrite the JPEG");
         assert_eq!(app.session.active().unwrap().path.as_deref(), Some("/pics/My image.JPEG"));
-        answer(&files, chose("/pics/My image.psd"));
+        answer(&files, chose("/pics/My image.still"));
         app.poll_file_dialog();
-        assert_eq!(*written.borrow(), ["/pics/My image.psd"]);
-        assert_eq!(app.session.active().unwrap().path.as_deref(), Some("/pics/My image.psd"));
+        assert_eq!(*written.borrow(), ["/pics/My image.still"]);
+        assert_eq!(app.session.active().unwrap().path.as_deref(), Some("/pics/My image.still"));
         assert_eq!(app.session.active().unwrap().doc.layers.len(), 2);
     }
 }
 
 #[test]
-fn layered_filename_only_save_defaults_to_psd() {
+fn layered_filename_only_save_defaults_to_still() {
     let (mut app, files, written) = jpeg_app(None, true);
     let ctx = egui::Context::default();
     menus::invoke(&mut app, &ctx, "file.saveAs", json!({})).unwrap();
-    assert_eq!(asked_save(&files), "My image.psd");
+    assert_eq!(asked_save(&files), "My image.still");
     answer(&files, chose("My image.psd"));
     app.poll_file_dialog();
     assert_eq!(*written.borrow(), ["My image.psd"]);
@@ -394,7 +394,7 @@ fn transparent_png_keeps_its_format_until_its_lone_layer_becomes_smart() {
     assert_eq!(app.session.active().unwrap().doc.layers.len(), 1);
     assert!(matches!(app.session.active().unwrap().doc.layers[0].content, photocraft_doc::LayerContent::Smart(_)));
     menus::invoke(&mut app, &ctx, "file.saveAs", json!({})).unwrap();
-    assert_eq!(asked_save(&files), "/pics/transparent.psd");
+    assert_eq!(asked_save(&files), "/pics/transparent.still");
     assert!(written.borrow().is_empty());
     cancel(&files);
     app.poll_file_dialog();
@@ -1104,7 +1104,7 @@ fn export_contents_suggests_the_contents_file_name() {
     let (mut app, files, written, _) = smart_app();
     let ctx = egui::Context::default();
     menus::invoke(&mut app, &ctx, "layer.smartObjects.exportContents", json!({})).unwrap();
-    assert_eq!(asked_save(&files), "Layer 1.pcraft");
+    assert_eq!(asked_save(&files), "Layer 1.still");
     answer(&files, chose("/out/contents.pcraft"));
     app.poll_file_dialog();
     assert_eq!(*written.borrow(), ["/out/contents.pcraft"]);
@@ -1287,8 +1287,8 @@ fn an_unavailable_dialog_is_reported_and_a_cancelled_one_is_not() {
 }
 
 /// #3806: File › Save on an OpenRaster file that can't hold the document (here an adjustment
-/// layer) doesn't overwrite it: Save As opens on a PSD with a notice saying what the .ora would
-/// drop, and the PSD becomes the document's file. A plain document still saves back to its .ora.
+/// layer) doesn't overwrite it: Save As opens on a `.still` file with a notice saying what the .ora would
+/// drop, and that file becomes the document's own. A plain document still saves back to its .ora.
 #[test]
 fn openraster_save_never_overwrites_what_it_cannot_hold() {
     let (mut app, files, written) = app();
@@ -1303,7 +1303,7 @@ fn openraster_save_never_overwrites_what_it_cannot_hold() {
     let notices = app.ui.notices.len();
     menus::invoke(&mut app, &ctx, "file.save", json!({})).unwrap();
     assert_eq!(written.borrow().len(), 1, "the .ora is not overwritten");
-    assert_eq!(asked_save(&files), "/pics/art.psd", "Save As offers PSD");
+    assert_eq!(asked_save(&files), "/pics/art.still", "Save As offers the app's own type");
     assert_eq!(app.ui.notices.len(), notices + 1);
     assert!(app.ui.notices.last().unwrap().lines.iter().any(|l| l.contains("adjustment layers")), "{:?}", app.ui.notices.last().unwrap().lines);
     assert!(app.session.active().unwrap().is_dirty(), "the edits are still unsaved");
@@ -1556,11 +1556,11 @@ fn save_asks_jpeg_options_then_writes_a_flat_jpeg_over_itself() {
     assert!(parked(&app).is_none());
     assert_eq!(written.borrow().len(), 3);
     assert_eq!(qualities.borrow().last().copied().flatten(), Some(photocraft_engine::file_cmds::jpeg_quality(12.0)));
-    // Once a layer is added, Save asks where to save a PSD instead (#2234).
+    // Once a layer is added, Save asks where to save a `.still` file instead (#2234).
     app.run("layer.new.layer", json!({})).unwrap();
     menus::invoke(&mut app, &ctx, "file.save", json!({})).unwrap();
     assert!(parked(&app).is_none());
-    assert_eq!(asked_save(&files), "/pics/photo.psd");
+    assert_eq!(asked_save(&files), "/pics/photo.still");
     cancel(&files);
     app.poll_file_dialog();
 }
@@ -1967,7 +1967,7 @@ fn save_types(suggested: &str) -> Vec<(String, Vec<String>)> {
 #[test]
 fn save_as_offers_only_writable_formats_including_ico() {
     // Layered formats, and PDF, are written by `photocraft-io`, not a codec.
-    let layered = ["psd", "psb", "pcraft", "ora", "pdf"];
+    let layered = ["psd", "psb", "still", "pcraft", "ora", "pdf"];
     for (name, exts) in filters::SAVE_FILTERS {
         for ext in exts.iter().filter(|e| !layered.contains(e)) {
             let format = photocraft_codecs::from_extension(ext).unwrap_or_else(|| panic!("{name}: .{ext} is no known format"));

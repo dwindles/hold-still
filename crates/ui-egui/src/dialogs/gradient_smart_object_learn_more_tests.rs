@@ -97,8 +97,8 @@ fn learn_more_opens_the_smart_object_help_page_and_closes_the_alert() {
 
     let opened = opened.lock().unwrap().clone();
     assert_eq!(opened.len(), 1, "one page opens: {opened:?}");
-    // PhotoCraft's own user guide (docs/user, published under /docs/photocraft), its Smart Object page.
-    assert!(opened[0].starts_with("https://getartcraft.com/docs/photocraft/"), "{opened:?}");
+    // The app's own guide, at its Smart Object section.
+    assert!(opened[0].starts_with(crate::links::LEARN), "{opened:?}");
     assert!(opened[0].contains("smart-object"), "{opened:?}");
     assert!(app.framework.dialogs.is_empty(), "Learn More closes the alert: {:?}", app.framework.dialogs.open_dialogs());
     assert_eq!(active_content(&app), "Smart Object");

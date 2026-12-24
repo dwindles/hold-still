@@ -176,6 +176,8 @@ pub(crate) fn title_bar(app: &PhotocraftApp) -> u64 {
             rows,
             // A menu shown whole, and its reopen after Show All Menu Items (#14333).
             (app.menu_show_all.full.as_deref(), app.menu_show_all.reopen.is_some()),
+            // The update button lights up when a check finds a release, with no command.
+            crate::updates_ui::offer(app),
         ),
     )
 }
@@ -429,6 +431,7 @@ fn previews(app: &PhotocraftApp) -> u64 {
             crate::gradient_ui::canvas_key(app),
             crate::layers_panel_ui::reorder_canvas_key(app),
             crate::cam_preview::canvas_key(app),
+            crate::canvas::before_after::canvas_key(app),
         ),
     );
     let followed = (

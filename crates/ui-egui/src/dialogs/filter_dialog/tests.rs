@@ -2528,7 +2528,7 @@ fn trim_checkbox_drag_clears_then_checks_without_touching_the_fourth_side() {
 #[test]
 fn the_folder_exports_take_text_for_their_folder_and_name() {
     let mut app = new_app();
-    for (command, name) in [("file.export.socialSizes", "prefix"), ("file.export.spriteSheet", "name")] {
+    for (command, name) in [("file.export.socialSizes", "prefix"), ("file.export.spriteSheet", "name"), ("file.export.beforeAfter", "name")] {
         let spec = photocraft_engine::commands::find(command).unwrap().params;
         let rows = params(&mut app, command, spec);
         for key in ["dir", name] {

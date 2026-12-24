@@ -342,7 +342,7 @@ fn replace_pixels(doc: &mut Document, layer: LayerId, path: &str, method: PixelM
                     let stem = name.rsplit_once('.').map_or(name.as_str(), |(stem, _)| stem).to_string();
                     let visible = cut.content_bounds();
                     let bounds = if visible.is_empty() { target } else { visible };
-                    let mut contents = Document::new(format!("{stem}.pcraft"), bounds.size(), doc.mode, doc.depth);
+                    let mut contents = Document::new(format!("{stem}.{}", photocraft_format::STILL_EXTENSION), bounds.size(), doc.mode, doc.depth);
                     contents.resolution_dpi = doc.resolution_dpi;
                     contents.icc_profile = doc.icc_profile.clone();
                     if !visible.is_empty() {

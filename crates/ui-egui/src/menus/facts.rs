@@ -139,6 +139,7 @@ struct UiRuleFacts<'a> {
     clipboard_kinds: (bool, bool),
     /// Help's manual update check needs an updater for this launch.
     updates_available: bool,
+    still_files: bool,
     /// Window › Agent shows with the suite's AI-MCP flag.
     agent_offered: bool,
     /// The locked workspace greys the panel commands that move, float or close panels.
@@ -306,6 +307,7 @@ impl<'a> RuleFacts<'a> {
                 services: (app.services.export.is_some(), app.services.clipboard_get_image.is_some(), app.services.files.is_some()),
                 clipboard_kinds: super::state::clipboard_kinds(app),
                 updates_available: app.updates_rt.available(),
+                still_files: crate::still_files::checked(app),
                 agent_offered: crate::agent_panel::offered(app),
                 workspaces_locked: app.workspaces.set.locked,
                 document_windows: (ui.document_windows.docked.len(), ui.document_windows.floating.len(), crate::canvas::tabs::view_count(app)),

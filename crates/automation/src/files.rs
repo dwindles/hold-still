@@ -24,7 +24,7 @@ pub fn open_bytes(name: &str, bytes: &[u8]) -> Result<Opened, AutomationError> {
 /// Decode a document that was read through a filesystem capability with custom import options.
 pub fn open_bytes_with_options(name: &str, bytes: &[u8], opts: &photocraft_io::ImportOptions) -> Result<Opened, AutomationError> {
     let path = Path::new(name);
-    if path.extension().is_some_and(|extension| extension.eq_ignore_ascii_case(photocraft_format::EXTENSION)) {
+    if path.extension().and_then(|extension| extension.to_str()).is_some_and(photocraft_format::is_native_extension) {
         let mut document = photocraft_format::load_from_bytes(bytes)?;
         // Match local opens even when the bundle was renamed after it was saved.
         if let Some(file) = path.file_name().and_then(|file| file.to_str()) {
@@ -158,7 +158,7 @@ pub fn save_with_renderer_keeping(
         .map(|f| f.trim_start_matches('.').to_ascii_lowercase())
         .or_else(|| path.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()))
         .ok_or_else(|| AutomationError::BadRequest(format!("cannot tell the format of `{}`; pass a format", path.display())))?;
-    if ext == photocraft_format::EXTENSION {
+    if photocraft_format::is_native_extension(&ext) {
         let mut named = doc.clone();
         // Native filenames may contain a literal backslash on Unix.
         if let Some(name) = path.file_name() {
@@ -169,7 +169,7 @@ pub fn save_with_renderer_keeping(
         w.save_path(&named, path, &native_options(&named, opts)?)?;
         let mut warnings = Vec::new();
         if let Some(r) = renderer {
-            warnings.push("native .pcraft format uses CPU compositor for previews".into());
+            warnings.push("native format uses CPU compositor for previews".into());
             warnings.extend(r.drain_diagnostics());
         }
         return Ok(warnings);
@@ -208,14 +208,14 @@ pub fn save_bytes_with_renderer(
         .map(|format| format.trim_start_matches('.').to_ascii_lowercase())
         .or_else(|| Path::new(name).extension().map(|extension| extension.to_string_lossy().to_ascii_lowercase()))
         .ok_or_else(|| AutomationError::BadRequest(format!("cannot tell the format of `{name}`; pass a format")))?;
-    if ext == photocraft_format::EXTENSION {
+    if photocraft_format::is_native_extension(&ext) {
         let named = named_for_output(doc, name);
         // Encode before draining: if the options check or the encode fails, the queued
         // diagnostics stay with the renderer for the caller to report alongside the error.
         let bytes = photocraft_format::save_to_bytes(&named, &native_options(&named, opts)?)?;
         let mut warnings = Vec::new();
         if let Some(r) = renderer {
-            warnings.push("native .pcraft format uses CPU compositor for previews".into());
+            warnings.push("native format uses CPU compositor for previews".into());
             warnings.extend(r.drain_diagnostics());
         }
         return Ok((bytes, warnings));

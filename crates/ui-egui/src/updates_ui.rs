@@ -50,6 +50,12 @@ impl Runtime {
             false
         }
     }
+
+    /// Gives a test's app, which has no updater, this one.
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    pub(crate) fn set_updater_for_tests(&mut self, updater: craft::update::updater::Updater) {
+        self.updater = Some(updater);
+    }
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -77,9 +83,42 @@ impl Default for Runtime {
     }
 }
 
-/// Help ▸ Check for Updates: starts a check whose outcome the result window shows.
+/// What the top bar's update button has to say.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub(crate) enum Offer {
+    /// No newer release is known.
+    Nothing,
+    /// This release can be had.
+    Release(String),
+    /// An update is downloaded and waits for a restart.
+    Restart,
+}
+
+/// What the update button shows, or `None` where updates can't be checked and there is no button.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn offer(app: &PhotocraftApp) -> Option<Offer> {
+    let updater = app.updates_rt.updater.as_ref()?;
+    #[cfg(windows)]
+    if app.updates_rt.installing.as_ref().is_some_and(|installing| installing.ready.is_some()) {
+        return Some(Offer::Restart);
+    }
+    Some(updater.available().map_or(Offer::Nothing, |release| Offer::Release(release.tag.trim_start_matches('v').to_owned())))
+}
+
+/// The web build has no updates.
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn offer(_app: &PhotocraftApp) -> Option<Offer> {
+    None
+}
+
+/// Help ▸ Check for Updates, and the top bar's button: starts a check whose outcome the result window shows. With an
+/// update downloaded already it asks about the restart instead.
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn check(app: &mut PhotocraftApp, _ctx: &egui::Context, _params: Value) -> Result<Value, String> {
+    if offer(app) == Some(Offer::Restart) {
+        ask_to_restart(app);
+        return Ok(serde_json::json!({"status": "ready"}));
+    }
     let updater = app.updates_rt.updater.as_mut().ok_or_else(|| {
         if crate::os_window::stable_services_allowed() { "Update checks are not available here" } else { "Nightly updates are managed by ArtCraft Launcher" }
     })?;
@@ -203,7 +242,6 @@ fn start_download(_app: &mut PhotocraftApp, _ctx: &egui::Context) -> bool {
 #[cfg(windows)]
 fn follow_download(app: &mut PhotocraftApp) {
     use crate::own_update::Step;
-    use craft::ui::dialog::{PromptChoice, StandardPrompt};
     if !std::mem::replace(&mut app.updates_rt.failure_read, true)
         && let Some(why) = crate::own_update::take_failure()
     {
@@ -222,15 +260,22 @@ fn follow_download(app: &mut PhotocraftApp) {
         }
         Step::Ready(_) => {
             app.ui.status = tl!("The update is ready. It is installed when you close the app.").to_owned();
-            let prompt = StandardPrompt::custom(tl!("The update is ready. Restart now to install it, or it is installed when you close the app.").to_owned())
-                .title(photocraft_engine::brand::NAME)
-                .button(PromptChoice::Proceed, tl!("Restart Now").to_owned())
-                .button(PromptChoice::Cancel, tl!("Later").to_owned())
-                .tag(RestartToUpdate);
-            // With another question open, the status line has said it.
-            let _ = crate::dialogs::alerts::open_prompt(app, prompt);
+            ask_to_restart(app);
         }
     }
+}
+
+/// Asks whether to restart now for a downloaded update.
+#[cfg(not(target_arch = "wasm32"))]
+fn ask_to_restart(app: &mut PhotocraftApp) {
+    use craft::ui::dialog::{PromptChoice, StandardPrompt};
+    let prompt = StandardPrompt::custom(tl!("The update is ready. Restart now to install it, or it is installed when you close the app.").to_owned())
+        .title(photocraft_engine::brand::NAME)
+        .button(PromptChoice::Proceed, tl!("Restart Now").to_owned())
+        .button(PromptChoice::Cancel, tl!("Later").to_owned())
+        .tag(RestartToUpdate);
+    // With another question open, the status line has said it.
+    let _ = crate::dialogs::alerts::open_prompt(app, prompt);
 }
 
 #[cfg(all(not(windows), not(target_arch = "wasm32")))]

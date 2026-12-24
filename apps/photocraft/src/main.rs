@@ -263,8 +263,8 @@ fn init_user_plugins() {
     }
 }
 
-/// One PhotoCraft per user (#3708). Only with the per-user settings folder (a portable copy's may
-/// be shared between users), and not for automation, `--new-instance` or per-process options.
+/// One PhotoCraft per user (#3708). Only with the per-user settings folder or, on Windows, a portable
+/// copy (`single_instance::meeting_folder`), and not for automation, `--new-instance` or per-process options.
 /// `Break` when the files were handed to the running PhotoCraft and this launch is done.
 #[cfg(not(target_os = "macos"))]
 fn claim_single_instance(
@@ -283,15 +283,17 @@ fn claim_single_instance(
     launch_options.extend_from_slice(&single_instance::env_launch_options());
     // The CPU-compatibility relaunch's `--safe-gpu` is not a person's: it takes part.
     let launch_options = single_instance::without_relaunch_safe_gpu(launch_options, std::env::var_os("PHOTOCRAFT_GPU_STARTUP_FAILURE").as_deref());
+    let data = app_dirs::current();
+    let meeting = services::config_dir().and_then(|dir| single_instance::meeting_folder(data.mode, &dir, &std::env::temp_dir()));
     let context = single_instance::LaunchContext {
-        per_user_settings: launch_profile::current().is_nightly() || app_dirs::current().mode == app_dirs::Mode::Platform,
+        per_user_settings: launch_profile::current().is_nightly() || meeting.is_some(),
         new_instance_flag: new_instance && !nightly,
         new_instance_env: new_instance_env.as_deref(),
         control: control && !nightly,
         unreadable_paths,
         launch_options: if nightly { &[] } else { &launch_options },
     };
-    match (single_instance::skip_reason(&context), services::config_dir()) {
+    match (single_instance::skip_reason(&context), meeting.or_else(services::config_dir)) {
         (Some(reason), _) => {
             log::info!("running as a separate PhotoCraft: {reason}");
             Continue(None)

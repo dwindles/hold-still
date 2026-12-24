@@ -248,7 +248,7 @@ fn layer_to_smart_folding_presentation(doc: &Document, l: &Layer) -> Result<Laye
 /// conversion does.
 pub(crate) fn empty_layer_to_smart(doc: &Document, l: &Layer) -> Result<Layer> {
     single_layer_to_smart(doc, l, false, |inner| {
-        let mut source = Document::new(format!("{}.pcraft", l.name), doc.size, doc.mode, doc.depth);
+        let mut source = Document::new(format!("{}.{}", l.name, photocraft_format::STILL_EXTENSION), doc.size, doc.mode, doc.depth);
         source.resolution_dpi = doc.resolution_dpi;
         source.icc_profile = doc.icc_profile.clone();
         source.global_light = doc.global_light;
@@ -313,7 +313,7 @@ fn single_layer_to_smart(doc: &Document, l: &Layer, fold_presentation: bool, bui
 
 fn render_smart_contents(doc: &Document, name: &str, layers: Vec<Layer>) -> (Document, Rect, photocraft_compose::Buffer) {
     let canvas = doc.bounds();
-    let mut sub = Document::new(format!("{name}.pcraft"), doc.size, doc.mode, doc.depth);
+    let mut sub = Document::new(format!("{name}.{}", photocraft_format::STILL_EXTENSION), doc.size, doc.mode, doc.depth);
     sub.resolution_dpi = doc.resolution_dpi;
     sub.icc_profile = doc.icc_profile.clone();
     sub.global_light = doc.global_light;

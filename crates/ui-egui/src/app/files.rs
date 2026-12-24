@@ -276,7 +276,7 @@ impl PhotocraftApp {
             return self.save_to(path, choices);
         }
         let st = self.session.active().ok_or("no document")?;
-        // PDN imports default to our native format, which preserves Paint.NET's blend modes;
+        // New documents and PDN imports default to our native format, `.still`;
         // Krita imports to OpenRaster, which Krita opens with its layers.
         // Other files keep their format only when it can retain their layers. A plain raster
         // (including an unlocked transparent PNG) can keep its flat format; editable contents,
@@ -291,23 +291,23 @@ impl PhotocraftApp {
         let transparent_jpeg = ext.as_deref().and_then(photocraft_formats::from_extension) == Some(photocraft_formats::Format::Jpeg)
             && plain_raster(&st.doc).is_some_and(|l| !crate::opaque_layer(&st.doc, l));
         let writable = ext.is_some_and(|e| {
-            matches!(e.as_str(), photocraft_format::EXTENSION | "psd" | "psb")
+            matches!(e.as_str(), photocraft_format::STILL_EXTENSION | photocraft_format::EXTENSION | "psd" | "psb")
                 || (matches!(e.as_str(), "tif" | "tiff") && photocraft_io::tiff_layers::keeps_layers(&st.doc))
                 || (e == "ora" && holds_ora)
                 || (flat && photocraft_formats::from_extension(&e).is_some_and(|f| f.capabilities().write == photocraft_formats::Availability::Available))
         });
         let suggested = match source_name {
             Some(p) if st.path.is_some() && mockup_export_loses_editability(&st.doc, p) => {
-                std::path::Path::new(p).with_extension("pcraft").to_string_lossy().into_owned()
+                std::path::Path::new(p).with_extension(photocraft_format::STILL_EXTENSION).to_string_lossy().into_owned()
             }
             Some(p) if transparent_jpeg => std::path::Path::new(p).with_extension("png").to_string_lossy().into_owned(),
             Some(p) if writable => p.to_string(),
             p => {
                 let source = p.unwrap_or(&st.doc.name);
                 let ext = match photocraft_engine::file_cmds::extension(source).as_deref() {
-                    Some("pdn") => "pcraft",
                     Some("kra" | "krz") => "ora",
-                    _ => "psd",
+                    // This app's own type, which keeps everything (Paint.NET's blend modes too).
+                    _ => photocraft_format::STILL_EXTENSION,
                 };
                 std::path::Path::new(source).with_extension(ext).to_string_lossy().into_owned()
             }
@@ -556,7 +556,7 @@ impl PhotocraftApp {
                     })
             };
             let path = st.path.clone().filter(|p| photocraft_engine::file_cmds::holds_at(&st.doc, p) || flat_own(p)).ok_or(
-                "Save writes back only to the document's own PSD, PSB, .pcraft or OpenRaster file (OpenRaster only when it holds everything), or to its own flat file while the document is a single plain layer and the file held only that image",
+                "Save writes back only to the document's own PSD, PSB, .still, .pcraft or OpenRaster file (OpenRaster only when it holds everything), or to its own flat file while the document is a single plain layer and the file held only that image",
             )?;
             return self.save_in_place(path, choices);
         }
@@ -867,6 +867,9 @@ impl PhotocraftApp {
             self.ui.status_error = true;
             notices::post(self, title, asset_errors, craft::theme::variant::Tone::Bad, None);
         }
+        if hooks {
+            crate::still_files::saved(self, path);
+        }
         self.sync_views();
     }
 
@@ -971,7 +974,7 @@ impl PhotocraftApp {
             path.or_else(|| state.path.clone().filter(|p| photocraft_engine::file_cmds::holds_at(&state.doc, p))).ok_or_else(|| {
                 EngineError::Automation {
                     code: AutomationErrorCode::InvalidParameters,
-                    message: "pass `path`: a save without one writes back only to the document's own PSD, PSB, .pcraft or OpenRaster file, and to OpenRaster only when it holds everything (adjustment layers, styles and masks don't fit)".into(),
+                    message: "pass `path`: a save without one writes back only to the document's own PSD, PSB, .still, .pcraft or OpenRaster file, and to OpenRaster only when it holds everything (adjustment layers, styles and masks don't fit)".into(),
                 }
             })?
         };

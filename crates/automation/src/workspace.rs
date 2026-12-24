@@ -313,7 +313,7 @@ impl Drop for TempRemoval<'_> {
 fn written_kind(name: &str) -> bool {
     let Some((_, ext)) = name.rsplit_once('.') else { return false };
     let ext = ext.to_ascii_lowercase();
-    ["psd", "psb", "ora", "pdf", photocraft_format::EXTENSION].contains(&ext.as_str()) || exported_codec(&ext)
+    ["psd", "psb", "ora", "pdf", photocraft_format::STILL_EXTENSION, photocraft_format::EXTENSION].contains(&ext.as_str()) || exported_codec(&ext)
 }
 
 /// Whether `name`'s extension names an image format PhotoCraft opens: a codec's or a camera raw's.

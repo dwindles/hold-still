@@ -1141,6 +1141,7 @@ layer.looks.cleanProduct
 layer.looks.desertHeat
 layer.looks.coldWinter
 file.export.socialSizes
+file.export.beforeAfter
 file.export.spriteSheet
 image.sprites.sheetFromLayers
 image.sprites.sliceSheet

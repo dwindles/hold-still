@@ -83,6 +83,7 @@ pub fn handles(id: &str) -> bool {
             id,
             "view.extras"
                 | "view.flipHorizontal"
+                | "view.beforeAfter"
                 | "view.pixelAspectRatioCorrection"
                 | "view.patternPreview"
                 | "view.pixelArtPreview"
@@ -103,6 +104,7 @@ pub fn needs_document(id: &str) -> bool {
         "view.rulers"
             | "view.extras"
             | "view.flipHorizontal"
+            | "view.beforeAfter"
             | "view.patternPreview"
             | "view.pixelAspectRatioCorrection"
             | "view.pixelAspectRatio.custom"
@@ -374,6 +376,7 @@ pub fn checked(app: &PhotocraftApp, id: &str) -> Option<bool> {
     Some(match id {
         "view.extras" => o.extras,
         "view.flipHorizontal" => o.flip_horizontal,
+        "view.beforeAfter" => o.before_after,
         "view.pixelAspectRatioCorrection" => o.pixel_aspect_correction,
         "view.patternPreview" => o.pattern_preview,
         "view.pixelArtPreview" => o.pixel_art_preview,
@@ -688,6 +691,10 @@ fn flag_param(p: &Value, cur: bool) -> bool {
 fn run(app: &mut PhotocraftApp, id: &str, p: &Value) -> Result<Value, String> {
     if id == "view.rotateView" {
         return rotate_command(app, p);
+    }
+    if id == crate::canvas::before_after::COMMAND {
+        let on = flag_param(p, app.ui.view.before_after);
+        return crate::canvas::before_after::run(app, on, p.get("position").and_then(Value::as_f64));
     }
     // One store: the font picker reads the same preference.
     if let Some(k) = id.strip_prefix("type.fontPreviewSize.") {

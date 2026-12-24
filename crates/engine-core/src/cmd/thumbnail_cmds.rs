@@ -330,6 +330,11 @@ fn type_layer(text: &str, face: &Face, color: [f32; 4], size: f64) -> TextLayer 
     t
 }
 
+/// `text` as a small label of white letters.
+pub(crate) fn label_text(text: &str, size: f64) -> TextLayer {
+    type_layer(text, &CLEAN, [1.0; 4], size)
+}
+
 fn set_align(t: &mut TextLayer, align: &str) {
     for p in &mut t.paragraphs {
         crate::type_cmds::apply_para_props(&mut p.style, &json!({"align": align}));
@@ -392,7 +397,7 @@ fn fitted(doc: &Document, text: &str, s: &Settings, color: [f32; 4], area: Area,
 }
 
 /// Moves `t` so its ink's box has its `(ax, ay)` share at `to`, and draws it there.
-fn put(doc: &Document, t: &mut TextLayer, (ax, ay): (f64, f64), to: (f64, f64)) -> Rect {
+pub(crate) fn put(doc: &Document, t: &mut TextLayer, (ax, ay): (f64, f64), to: (f64, f64)) -> Rect {
     let ink = draw(doc, t);
     let x = to.0 - (f64::from(ink.x0) + ax * f64::from(ink.width()));
     let y = to.1 - (f64::from(ink.y0) + ay * f64::from(ink.height()));

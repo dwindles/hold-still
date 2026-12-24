@@ -496,7 +496,7 @@ pub fn tr(lang: Lang, s: &str) -> &str {
 fn branded(s: &str) -> &str {
     static MADE: LazyLock<std::sync::Mutex<HashMap<String, &'static str>>> = LazyLock::new(Default::default);
     const MAX_BRANDED: usize = 4096;
-    let Some(renamed) = photocraft_engine::brand::renamed(s) else { return s };
+    let Some(renamed) = photocraft_engine::brand::interface_text(s) else { return s };
     let mut made = MADE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     if let Some(kept) = made.get(s) {
         return kept;
@@ -557,7 +557,7 @@ pub fn fmt(template: &str, args: &[(&str, &str)]) -> String {
 /// isolate marks, as PhotoCraft always has.
 pub fn trn(lang: Lang, n: u64, one: &str, other: &str) -> String {
     let text = lang.i18n().trn_plain(lang.lang, n, one, other);
-    photocraft_engine::brand::renamed(&text).unwrap_or(text)
+    photocraft_engine::brand::interface_text(&text).unwrap_or(text)
 }
 
 /// A test language whose PhotoCraft catalog is `source` (catalog format), so tests of lookup code

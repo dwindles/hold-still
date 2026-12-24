@@ -1004,10 +1004,7 @@ fn import_verified_file(
     // the identity from it after parsing, and never from a path that may point elsewhere now.
     let watch = source.file().try_clone().map_err(read_failed)?;
     let mut magic = [0u8; 4];
-    let psd = content_digest.is_none()
-        && !has_extension(name, photocraft_format::EXTENSION)
-        && craft_psd::ReadAt::read_at(&source, 0, &mut magic).is_ok()
-        && is_psd(&magic);
+    let psd = content_digest.is_none() && !has_native_extension(name) && craft_psd::ReadAt::read_at(&source, 0, &mut magic).is_ok() && is_psd(&magic);
     let mut result = if let Some(content_digest) = content_digest {
         let bytes = photocraft_format::read::read_all(&mut source.file(), craft_psd::ReadAt::len(&source)).map_err(read_failed)?;
         *content_digest = Some(blake3::hash(&bytes).to_hex().to_string());
@@ -1139,13 +1136,15 @@ pub(crate) fn route(name: &str, bytes: &[u8]) -> Route {
         Some(photocraft_formats::Format::Pdn) => Route::Pdn,
         Some(photocraft_formats::Format::Raw) => Route::Raw,
         Some(photocraft_formats::Format::Svg | photocraft_formats::Format::Svgz) => Route::Svg,
+        // The shared registry knows `.pcraft` but not `.still`: a damaged one gets the native reader's message too.
+        None if has_extension(name, photocraft_format::STILL_EXTENSION) => Route::Pcraft,
         _ => Route::Flat,
     }
 }
 
 fn route_forced(ext: &str) -> Route {
     let ext = ext.trim_start_matches('.').to_ascii_lowercase();
-    if ext == photocraft_format::EXTENSION {
+    if photocraft_format::is_native_extension(&ext) {
         Route::Pcraft
     } else if matches!(ext.as_str(), "psd" | "psb" | "psdt") {
         Route::Psd
@@ -1317,6 +1316,11 @@ pub fn is_tx_texture(name: &str, bytes: &[u8]) -> bool {
     has_extension(name, "tx") && photocraft_codecs::detect(bytes) == Some(photocraft_codecs::Format::Tiff)
 }
 
+/// Whether `name` is a `.still` or `.pcraft` file's.
+fn has_native_extension(name: &str) -> bool {
+    [photocraft_format::STILL_EXTENSION, photocraft_format::EXTENSION].iter().any(|ext| has_extension(name, ext))
+}
+
 fn has_extension(name: &str, expected: &str) -> bool {
     name.rsplit(['/', '\\']).next().and_then(|name| name.rsplit_once('.')).is_some_and(|(base, ext)| !base.is_empty() && ext.eq_ignore_ascii_case(expected))
 }
@@ -1343,9 +1347,9 @@ fn file_name_of(name: &str) -> Option<&str> {
 }
 
 /// The file name of an opened bundle. Unlike `file_name_of`, a name without any '.' or separator
-/// is a file name too (a bundle renamed to `Y`), unless it is the bare extension `pcraft`.
+/// is a file name too (a bundle renamed to `Y`), unless it is the bare extension `still` or `pcraft`.
 fn opened_file_name(name: &str) -> Option<&str> {
-    if name.eq_ignore_ascii_case("pcraft") {
+    if photocraft_format::is_native_extension(name) {
         return None;
     }
     // The platform's own separators: on Unix a backslash is part of a file name.
@@ -1456,21 +1460,21 @@ fn export_stages_with_renderer(
     renderer: Option<&mut dyn BandRenderer>,
 ) -> Result<EncodedExport, IoError> {
     let ext = extension(name_or_ext);
-    if opts.strip_exif && (ext == photocraft_format::EXTENSION || matches!(ext.as_str(), "ora" | "pdf" | "psd" | "psb")) {
+    if opts.strip_exif && (photocraft_format::is_native_extension(&ext) || matches!(ext.as_str(), "ora" | "pdf" | "psd" | "psb")) {
         return Err(IoError::Unsupported("EXIF removal requires a flat raster output format".into()));
     }
     if ext == "pdn" {
-        return Err(IoError::Unsupported("PDN is import-only; save as .pcraft to preserve all layers and blend modes".into()));
+        return Err(IoError::Unsupported("PDN is import-only; save as .still to preserve all layers and blend modes".into()));
     }
     if affinity::EXTENSIONS.contains(&ext.as_str()) {
-        return Err(IoError::Unsupported("Affinity export is not implemented; save a new PSD, PNG or .pcraft copy".into()));
+        return Err(IoError::Unsupported("Affinity export is not implemented; save a new PSD, PNG or .still copy".into()));
     }
     if kra::EXTENSIONS.contains(&ext.as_str()) {
-        return Err(IoError::Unsupported("Krita files are import-only; save as .ora to open the layers in Krita, or .pcraft to keep everything".into()));
+        return Err(IoError::Unsupported("Krita files are import-only; save as .ora to open the layers in Krita, or .still to keep everything".into()));
     }
     if ext == "xcf" {
         return Err(IoError::Unsupported(
-            "XCF is GIMP's own format and PhotoCraft only opens it; save as .pcraft to keep the layers, or export a flat image".into(),
+            "XCF is GIMP's own format and PhotoCraft only opens it; save as .still to keep the layers, or export a flat image".into(),
         ));
     }
     if ext == "ora" {
@@ -1490,7 +1494,7 @@ fn export_stages_with_renderer(
         }
         return Ok(res.into());
     }
-    if ext == photocraft_format::EXTENSION {
+    if photocraft_format::is_native_extension(&ext) {
         let doc = named_for_file(doc, name_or_ext);
         let thumbnail = Some(photocraft_compose::thumbnail(doc.as_ref(), 256));
         ctl.check().map_err(|_| IoError::Cancelled)?;
@@ -1727,7 +1731,7 @@ pub fn merged_composite(file: &PsdFile) -> Result<Vec<[f32; 4]>, IoError> {
 
 #[cfg(test)]
 mod tests {
-    use super::{ImportOptions, ImportPreflight, import, import_for_open, import_preflight, is_psd_input, is_svg_input};
+    use super::{ImportOptions, ImportPreflight, IoError, Route, import, import_for_open, import_preflight, is_psd_input, is_svg_input, route};
     use craft_psd::{Compression, Version, testgen};
 
     /// The callers that fit several imports into one budget choose their option from this
@@ -1741,6 +1745,9 @@ mod tests {
         assert_eq!(import_preflight("x.ora", b"PK\x03\x04"), ImportPreflight::Unbounded);
         assert_eq!(import_preflight("x.svg", b"<svg xmlns=\"http://www.w3.org/2000/svg\"/>"), ImportPreflight::Unbounded);
         assert_eq!(import_preflight("x.pcraft", b"PCF1"), ImportPreflight::Unbounded);
+        // A `.still` file is known by its contents; a damaged one still goes to the native reader.
+        assert_eq!(route("x.still", b"not a bundle"), Route::Pcraft);
+        assert!(matches!(import("x.still", b"not a bundle"), Err(IoError::Pcraft(_))));
         assert_eq!(import_preflight("x.afphoto", b"Affinity"), ImportPreflight::Unbounded);
         // A Photoshop extension whose bytes are a readable flat image follows the image.
         assert_eq!(import_preflight("misnamed.psd", png), ImportPreflight::Flat);

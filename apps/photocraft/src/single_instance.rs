@@ -16,8 +16,9 @@
 //! [`Primary::shutdown`] runs when the event loop ends (and before the CPU-compatibility relaunch),
 //! so a closing PhotoCraft refuses new files and frees the lock.
 //!
-//! Only for the per-user settings folder ([`skip_reason`]): a portable copy's folder beside the
-//! executable, or a `PHOTOCRAFT_CONFIG_DIR`, may be shared between users.
+//! Only for the per-user settings folder ([`skip_reason`]): a `PHOTOCRAFT_CONFIG_DIR` may be shared
+//! between users. So may a portable copy's folder beside the executable; on Windows its launches meet
+//! in the user's own temporary folder instead ([`meeting_folder`]).
 //! macOS doesn't need this: LaunchServices already sends a running app an open-documents event.
 
 // Only the tests use it on macOS.
@@ -202,10 +203,27 @@ pub fn without_relaunch_safe_gpu(mut options: Vec<PerProcess>, gpu_startup_failu
     options
 }
 
+/// The folder where the launches of one user's app find each other: the settings folder `data` when it is that user's
+/// own; for a portable copy on Windows one named after it in `temp`, which is each user's own there.
+pub fn meeting_folder(mode: crate::app_dirs::Mode, data: &Path, temp: &Path) -> Option<PathBuf> {
+    use crate::app_dirs::Mode;
+    use std::hash::{DefaultHasher, Hash, Hasher};
+    match mode {
+        Mode::Platform => Some(data.to_owned()),
+        Mode::Portable if cfg!(windows) => {
+            let mut name = DefaultHasher::new();
+            data.to_string_lossy().to_lowercase().hash(&mut name);
+            let folder = temp.join(format!("hold-still-{:016x}", name.finish()));
+            std::fs::create_dir_all(&folder).ok().map(|()| folder)
+        }
+        _ => None,
+    }
+}
+
 /// Why this launch runs as its own instance, or `None` to take part in single-instance.
 pub fn skip_reason(c: &LaunchContext) -> Option<String> {
     if !c.per_user_settings {
-        return Some("the settings folder isn't the per-user one (portable or PHOTOCRAFT_CONFIG_DIR)".into());
+        return Some("the settings folder isn't the per-user one (PHOTOCRAFT_CONFIG_DIR, or a portable copy outside Windows)".into());
     }
     if c.new_instance_flag || c.new_instance_env.is_some_and(|v| !v.is_empty() && v != "0") {
         return Some("--new-instance".into());

@@ -629,6 +629,7 @@ pub(crate) const PROMPTS: &[PromptRow] = &[
     replace_layer_mask_prompt::answer,
     replace_vector_mask_prompt::answer,
     assign_profile_layers_alert::answer,
+    crate::still_files::answer,
     convert_profile_adjustment_alert::answer,
     convert_layers_filters_prompt::answer,
     mode_change_vibrance::answer,
@@ -1010,6 +1011,7 @@ mod assign_profile_layers_alert_tests;
 mod auto_align_dialog_tests;
 pub(crate) mod auto_align_ui;
 pub(crate) mod auto_blend_ui;
+pub(crate) mod before_after_ui;
 pub(crate) mod bitmap_dialog;
 pub mod blend_options;
 pub mod blur_pins;

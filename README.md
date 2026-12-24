@@ -28,6 +28,8 @@ may warn about an unknown publisher the first time.
 | Image › Thumbnail Maker | Cuts out the person, adds a big title, badge, outline and background, and makes an editable thumbnail in five sizes |
 | Image › AI Cutout | Hides everything but the main person or object, with an editable mask |
 | Image › AI Enlarge | Makes a picture 2 or 4 times larger and draws in fine detail |
+| View › Before and After, File › Export › Before and After | A line to drag between the original and the edit, saved as a picture, an MP4 or a GIF |
+| File › Show Pictures on .still Files | In Windows, folders show the picture on each `.still` file, and a double-click opens it |
 | File › Export › Sprite Sheet, Image › Sprites | Pack layers into a sheet with a JSON frame list, or slice a sheet into layers |
 
 The AI tools run on your own computer, and no picture is sent anywhere. Their two model files go in

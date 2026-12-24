@@ -67,3 +67,25 @@ fn a_renamed_bundle_on_disk_opens_under_its_file_name() {
     let _ = std::fs::remove_dir_all(&dir);
     assert_eq!(opened.expect("open").document.name, "Y.pcraft");
 }
+
+/// `.still` and `.pcraft` are one format under two names: either holds the whole document, and a file renamed from one to
+/// the other opens the same.
+#[test]
+fn a_still_file_holds_and_opens_what_a_pcraft_file_does() {
+    let source = doc();
+    let still = export(&source, "/art/Snow.still", &ExportOptions::default()).expect("export");
+    assert!(still.warnings.is_empty());
+    assert_eq!(manifest_name(&still.bytes), "Snow.still");
+    let opened = import("Snow.still", &still.bytes).expect("open").document;
+    let pcraft = export(&source, "/art/Snow.pcraft", &ExportOptions::default()).expect("export").bytes;
+    let mut renamed = import("Snow.still", &pcraft).expect("a renamed .pcraft file").document;
+    assert_eq!(renamed.name, "Snow.still");
+    assert_eq!(renamed.layers.len(), opened.layers.len());
+    // Opening a file gives its layers new ids.
+    for (layer, other) in renamed.layers.iter_mut().zip(&opened.layers) {
+        layer.id = other.id;
+    }
+    assert_eq!(renamed.layers, opened.layers);
+    assert_eq!(import("Snow.pcraft", &still.bytes).expect("a renamed .still file").document.name, "Snow.pcraft");
+    assert_eq!(import("still", &still.bytes).expect("a bare extension").document.name, "Snow.still");
+}

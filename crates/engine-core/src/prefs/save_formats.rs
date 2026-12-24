@@ -11,14 +11,14 @@ pub const COMMAND: &str = "edit.customizeSaveFormats";
 
 /// File › Save As formats: (filter name, extensions). PSD, PSB and PhotoCraft's own format, which
 /// keep the most of a document, then the rest by name, so a long list stays easy to search. The
-/// filter matching the suggested name's extension comes first, so a .pcraft document saves as
-/// .pcraft by default and everything else keeps defaulting to PSD. The PSD type takes `.psb` too:
+/// filter matching the suggested name's extension comes first, so a new document, whose
+/// name is suggested as .still, saves as that, and a .pcraft document stays .pcraft. The PSD type takes `.psb` too:
 /// Windows adds the selected type's extension to a name whose extension isn't one of the type's,
 /// so `art.psb` typed under the PSD type would come back as `art.psb.psd`.
 pub const SAVE_FILTERS: &[(&str, &[&str])] = &[
     ("PSD Document", &["psd", "psb"]),
     ("PSB Large Document", &["psb"]),
-    (crate::brand::NAME, &["pcraft"]),
+    (crate::brand::NAME, &["still", "pcraft"]),
     ("Amiga IFF", &["iff"]),
     ("BMP", &["bmp", "dib"]),
     ("Cineon", &["cin"]),
@@ -111,6 +111,10 @@ impl From<Orders> for SaveFormats {
     fn from(Orders { mut enabled, mut disabled }: Orders) -> Self {
         // Old or newer preferences can name a different catalogue. Keep each known format at most once
         // and offer formats added since the file was saved without disturbing the saved relative orders.
+        // The native format's ID was `pcraft` before `.still`.
+        for id in enabled.iter_mut().chain(&mut disabled).filter(|id| *id == photocraft_format::EXTENSION) {
+            *id = photocraft_format::STILL_EXTENSION.into();
+        }
         let mut seen = HashSet::new();
         enabled.retain(|id| name(id).is_some() && seen.insert(id.clone()));
         disabled.retain(|id| !required(id) && name(id).is_some() && seen.insert(id.clone()));
@@ -149,6 +153,16 @@ mod tests {
         assert_eq!(&loaded.enabled[..2], ["gif", "psd"]);
         assert_eq!(loaded.disabled, ["jpg"]);
         assert!(loaded.enabled.iter().any(|id| id == "psb"));
+    }
+
+    /// Orders saved before `.still` name the native format `pcraft`: it keeps its place and stays disabled.
+    #[test]
+    fn stored_orders_that_name_the_old_native_type_keep_it_as_still() {
+        let load = |orders: Value| serde_json::from_value::<SavedPrefs>(json!({"saveFormats": orders})).unwrap().prefs.save_formats;
+        assert_eq!(&load(json!({"enabled": ["pcraft", "psd"]})).enabled[..2], ["still", "psd"]);
+        let off = load(json!({"enabled": ["psd"], "disabled": ["pcraft"]}));
+        assert_eq!(off.disabled, ["still"]);
+        assert!(!off.enabled.iter().any(|id| id == "still"));
     }
 
     #[test]

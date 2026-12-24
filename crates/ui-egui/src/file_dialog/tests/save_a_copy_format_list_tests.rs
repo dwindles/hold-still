@@ -4,6 +4,12 @@ fn new_document(app: &mut PhotocraftApp, mode: &str, depth: u8) {
     app.run("file.new", json!({"width": 4, "height": 4, "name": "Sample", "mode": mode, "depth": depth, "background": "transparent"})).unwrap();
 }
 
+/// `list` in the catalogue's order: each dialog puts the type it preselects first (`.still` for Save As, PSD for a copy).
+fn in_catalogue_order(mut list: Vec<String>) -> Vec<String> {
+    list.sort_by_key(|ext| super::filters::SAVE_FILTERS.iter().position(|(_, exts)| exts[0] == ext));
+    list
+}
+
 fn formats(files: &ScriptedFiles) -> Vec<String> {
     last_request(files).filters.into_iter().map(|f| f.extensions[0].clone()).collect()
 }
@@ -18,12 +24,13 @@ fn rgb8_save_copy_omits_only_the_three_other_depth_formats() {
     app.run("channel.newSpot", json!({"name": "Spot"})).unwrap();
     menus::invoke(&mut app, &ctx, "file.saveAs", json!({})).unwrap();
     let mut expected = formats(&files);
+    assert_eq!(expected[0], "still", "Save As preselects the app's own type");
     expected.retain(|ext| !matches!(ext.as_str(), "cin" | "exr" | "hdr"));
     cancel(&files);
     app.poll_file_dialog();
 
     menus::invoke(&mut app, &ctx, "file.saveACopy", json!({})).unwrap();
-    assert_eq!(formats(&files), expected);
+    assert_eq!(formats(&files), in_catalogue_order(expected));
 }
 
 #[test]
@@ -40,7 +47,7 @@ fn rgb32_save_copy_offers_float_formats_and_defaults_to_psd() {
 
     menus::invoke(&mut app, &ctx, "file.saveACopy", json!({})).unwrap();
     assert_eq!(asked_save(&files), "Sample.psd");
-    assert_eq!(formats(&files), ["psd", "psb", "pcraft", "fits", "pnm", "exr", "hdr", "tif"]);
+    assert_eq!(formats(&files), ["psd", "psb", "still", "fits", "pnm", "exr", "hdr", "tif"]);
 }
 
 #[test]
@@ -49,7 +56,7 @@ fn cmyk8_save_copy_offers_ink_preserving_formats() {
     let ctx = app.ctx().clone();
     new_document(&mut app, "cmyk", 8);
     menus::invoke(&mut app, &ctx, "file.saveACopy", json!({})).unwrap();
-    assert_eq!(formats(&files), ["psd", "psb", "pcraft", "jpg", "pdf", "tif"]);
+    assert_eq!(formats(&files), ["psd", "psb", "still", "jpg", "pdf", "tif"]);
 }
 
 #[test]
@@ -64,7 +71,7 @@ fn other_modes_and_depths_keep_the_save_as_format_list() {
         app.poll_file_dialog();
 
         menus::invoke(&mut app, &ctx, "file.saveACopy", json!({})).unwrap();
-        assert_eq!(formats(&files), expected, "{mode}/{depth}");
+        assert_eq!(formats(&files), in_catalogue_order(expected), "{mode}/{depth}");
         cancel(&files);
         app.poll_file_dialog();
     }

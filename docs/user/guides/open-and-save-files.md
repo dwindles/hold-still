@@ -20,12 +20,16 @@ PhotoCraft opens PSD and PSB (including 16-bit, 32-bit, CMYK and Lab files), lay
 ## Save with layers
 
 1. Choose **File › Save As…**.
-2. Pick **PSD Document** (`.psd` or `.psb`) to share the file with Photoshop, or **PhotoCraft** (`.pcraft`) for PhotoCraft's own format.
+2. Pick **PSD Document** (`.psd` or `.psb`) to share the file with Photoshop, or **PhotoCraft** (`.still`) for PhotoCraft's own format. Files saved as `.pcraft` still open.
 3. Name the file and save.
 
 After that, **File › Save** saves into the same file. **File › Save a Copy…** saves a copy under a new name. While a large file saves, the status bar and the tab title show "Saving" with a percentage.
 
 The **Save As…** dialog also lists OpenRaster, PNG, JPEG, WebP, TIFF, Targa, OpenEXR and FITS. **File › Save** on an opened JPEG keeps its quality, and on a WebP keeps it lossy or lossless. Check the file extension in the name box: PhotoCraft writes the format that the extension names. If you want a flat PNG or JPEG with a size and quality preview, use [Export an image](export-an-image.md) instead.
+
+## See your pictures in Windows folders
+
+With the portable Windows app, **File › Show Pictures on .still Files** makes folders show the picture on each `.still` file, and a double-click opens it in the app. Choose it again to turn it off.
 
 ## Good to know
 

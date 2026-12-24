@@ -1,5 +1,5 @@
 //! #13998: with Create Smart Object, Load Files into Stack names the smart object exactly like the
-//! top layer inside it (the file name, extension included), and its contents `<name>.pcraft`,
+//! top layer inside it (the file name, extension included), and its contents `<name>.still`,
 //! with and without align.
 
 use photocraft_doc::{Layer, LayerContent};
@@ -51,7 +51,7 @@ fn the_smart_object_is_named_after_its_top_layer() {
         let (name, contents, top) = smart(&s);
         assert_eq!(name, top, "align {align}: named after the top layer inside");
         assert_eq!(name, "c_wide.tif", "align {align}: extension included");
-        assert_eq!(contents, "c_wide.tif.pcraft", "align {align}");
+        assert_eq!(contents, "c_wide.tif.still", "align {align}");
     }
 }
 
@@ -63,5 +63,5 @@ fn the_name_follows_whichever_file_is_on_top() {
     let mut s = photocraft_engine::session();
     s.execute("file.scripts.loadFilesIntoStack", json!({"paths": paths, "createSmartObject": true})).unwrap();
     let (name, contents, top) = smart(&s);
-    assert_eq!((name.as_str(), contents.as_str()), (top.as_str(), "a_base.png.pcraft"));
+    assert_eq!((name.as_str(), contents.as_str()), (top.as_str(), "a_base.png.still"));
 }

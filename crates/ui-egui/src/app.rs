@@ -83,6 +83,8 @@ impl PhotocraftApp {
             dock_model: Default::default(),
             preset_art: Default::default(),
             move_preview: None,
+            before_after: Default::default(),
+            still_files: Default::default(),
             move_drop: None,
             move_hover: None,
             move_boundary: None,

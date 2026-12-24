@@ -54,8 +54,15 @@ pub use noreplace::{PublishNewError, rename_noreplace, write_export_noreplace, w
 pub use read::{read_file, read_file_limited, read_head};
 pub use store::{ByteSource, DEFAULT_REVERIFY_BUDGET, PcraftWriter, SaveStats, read_entry};
 
-/// File extension of the native format.
+/// The native format's original file extension. Recovery files keep it, and documents saved with it stay with it.
 pub use craft_pcraft_format::EXTENSION;
+/// The extension this app gives new documents in the native format. The contents are the same as a `.pcraft` file's.
+pub const STILL_EXTENSION: &str = "still";
+
+/// Whether `ext` (without its dot, in any case) names the native format: `.still` or `.pcraft`.
+pub fn is_native_extension(ext: &str) -> bool {
+    [STILL_EXTENSION, EXTENSION].iter().any(|own| ext.eq_ignore_ascii_case(own))
+}
 
 #[derive(Debug, thiserror::Error)]
 pub enum FormatError {

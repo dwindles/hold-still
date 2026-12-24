@@ -2197,7 +2197,7 @@ fn package_folder_component(name: &str) -> String {
 /// document called "<name> Folder" the same).
 fn holds_package_of(folder: &str, name: &str) -> bool {
     let file = crate::file_cmds::sanitize(name);
-    ["pcraft", "psd", "psb"].iter().any(|ext| std::path::Path::new(&join(folder, &format!("{file}.{ext}"))).is_file())
+    ["still", "pcraft", "psd", "psb"].iter().any(|ext| std::path::Path::new(&join(folder, &format!("{file}.{ext}"))).is_file())
 }
 
 /// A sibling of `folder` that does not exist yet: `.<tag>`, numbered when taken. The name does not
@@ -2251,9 +2251,13 @@ fn package(s: &mut Session, p: &Value) -> Result<Value> {
     // The native format keeps external links; our PSD writer has no `lnkE` (external linked
     // file) support yet, so a PSD package would embed or flatten them.
     let ext = match p.get("format").and_then(Value::as_str) {
-        Some(f @ ("psd" | "psb" | "pcraft")) => f.to_string(),
-        Some(f) => return Err(bad(cmd, format!("unknown package format `{f}` (pcraft|psd|psb)"))),
-        None => "pcraft".into(),
+        Some(f @ ("psd" | "psb" | "still" | "pcraft")) => f.to_string(),
+        Some(f) => return Err(bad(cmd, format!("unknown package format `{f}` (still|pcraft|psd|psb)"))),
+        // The document's own native extension, so a package of a `.pcraft` file holds one.
+        None if document.as_deref().and_then(crate::file_cmds::extension).as_deref() == Some(photocraft_format::EXTENSION) => {
+            photocraft_format::EXTENSION.into()
+        }
+        None => photocraft_format::STILL_EXTENSION.into(),
     };
     let overwrite = match p.get("overwrite") {
         None | Some(Value::Null) => false,
@@ -2391,7 +2395,7 @@ fn build_package(mut doc: Document, document: Option<&str>, name: &str, ext: &st
     let mut pdoc = (*t.active().ok_or(EngineError::NoDocument)?.doc).clone();
     // Only the native format keeps the links; PSD and PSB embed the files, which are read while
     // the document is written, so there they stay at the copies that exist now.
-    for (id, path) in relinks.iter().filter(|_| ext == "pcraft") {
+    for (id, path) in relinks.iter().filter(|_| photocraft_format::is_native_extension(ext)) {
         if let Some(layer) = pdoc.layer_mut(*id)
             && let LayerContent::Smart(so) = &mut layer.content
         {
@@ -2648,7 +2652,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Package…",
             &["File"],
             None,
-            r##"{"dir":folder,"format":"pcraft|psd|psb"="pcraft","overwrite":bool=false} → {folder, document, links, missing} (copies the document and its linked files into <dir>/<name> Folder/ (" Folder" in the interface language in the app), relinked to Links/; an existing package folder is an error unless overwrite, which replaces that folder as a whole)"##,
+            r##"{"dir":folder,"format":"still|pcraft|psd|psb"="still" ("pcraft" for a .pcraft document),"overwrite":bool=false} → {folder, document, links, missing} (copies the document and its linked files into <dir>/<name> Folder/ (" Folder" in the interface language in the app), relinked to Links/; an existing package folder is an error unless overwrite, which replaces that folder as a whole)"##,
             native_doc,
             package
         ),

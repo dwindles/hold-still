@@ -58,8 +58,8 @@ pub(crate) fn open(app: &mut PhotocraftApp) -> DialogId {
                 "explanation",
                 tl!("A brush preset keeps everything such a tool preset keeps, and also shows a stroke preview and can be sorted into groups."),
             ),
-            Param::custom(LEARN_MORE, tl!("Tutorials (original project)"), |ui, _fields, cx| {
-                let shown = Link::new(tl!("Tutorials (original project)")).show(ui);
+            Param::custom(LEARN_MORE, tl!("Learn More"), |ui, _fields, cx| {
+                let shown = Link::new(tl!("Learn More")).show(ui);
                 if clicked(&shown.response) {
                     cx.request_action(LEARN_MORE);
                 }
@@ -72,10 +72,10 @@ pub(crate) fn open(app: &mut PhotocraftApp) -> DialogId {
     })
 }
 
-/// The link row: opens the tutorials in the browser.
+/// The link row: opens the Learn page in the browser.
 pub(crate) fn footer(app: &mut PhotocraftApp, ctx: &egui::Context, _id: DialogId, action: &str) {
     if action == LEARN_MORE {
-        crate::links::open(app, ctx, crate::links::TUTORIALS);
+        crate::links::open(app, ctx, crate::links::LEARN);
     }
 }
 

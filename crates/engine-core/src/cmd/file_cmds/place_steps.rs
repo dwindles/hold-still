@@ -181,7 +181,7 @@ impl PlaceSteps {
             && (self.input.smart || self.input.frame.is_some())
         {
             let contents = crate::smart_cmds::encode_source(&src)?;
-            self.page_source = Some((format!("{} Page {page}.pcraft", stem(&self.input.name)), Arc::new(contents)));
+            self.page_source = Some((format!("{} Page {page}.{}", stem(&self.input.name), photocraft_format::STILL_EXTENSION), Arc::new(contents)));
         }
         let (w, h) = (src.size.width as f64, src.size.height as f64);
         let (cw, ch) = self.input.canvas;

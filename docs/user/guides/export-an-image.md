@@ -33,6 +33,16 @@ Choose **Layer › Export As…** (or **Layer › Quick Export as PNG**) to expo
 
 With several layers or artboards selected in the **Layers** panel, both commands export each one as its own file. You choose a name and place once. The first file gets that name, and the others get the same name with a number and the layer name added.
 
+## Export a before and after
+
+1. Choose **File › Export › Before and After…**.
+2. Under **Save As**, pick **Picture (JPEG)**, **Picture (PNG)**, **Video Clip (MP4)** or **Animated GIF**. A picture is split at the line. In a clip the line sweeps across.
+3. Pick a folder and a name, and click **OK**. A file that is already there is never replaced; the new one gets a number.
+
+To try it on the canvas first, choose **View › Before and After** and drag the line. The arrow keys move it too.
+
+"Before" is the image as you opened it. To compare with a later step, click the box beside that step in the **History** panel.
+
 ## Keep your layers
 
 Exporting makes a flat copy. To keep the layers, use **File › Save As…** with **PSD Document** or **PhotoCraft**; see [Open and save files](open-and-save-files.md).

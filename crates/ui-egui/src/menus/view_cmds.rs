@@ -146,6 +146,9 @@ pub struct ViewOptions {
     pub snap_to_docs: HashMap<DocId, SnapTo>,
     /// View › Flip Horizontal: mirror the view only (the document is untouched).
     pub flip_horizontal: bool,
+    /// View › Before and After: the picture as it was up to a line over the canvas. Off when the app starts.
+    #[serde(skip)]
+    pub before_after: bool,
     /// View › Pixel Aspect Ratio preset id ("square", "d1DvNtsc", …) and its correction toggle.
     pub pixel_aspect: String,
     pub pixel_aspect_correction: bool,
@@ -186,6 +189,7 @@ impl Default for ViewOptions {
             snap_to_doc: None,
             snap_to_docs: HashMap::new(),
             flip_horizontal: false,
+            before_after: false,
             pixel_aspect: "square".into(),
             // Photoshop shows non-square pixels corrected until the user turns it off.
             pixel_aspect_correction: true,

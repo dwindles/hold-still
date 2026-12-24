@@ -33,6 +33,30 @@ pub fn renamed(text: &str) -> Option<String> {
     text.contains(UPSTREAM_NAME).then(|| text.replace(UPSTREAM_NAME, NAME))
 }
 
+/// Interface text as it is shown: [`renamed`], and `.still` in place of `.pcraft`, the upstream app's own file type. Only
+/// the type on its own changes: a file's name that ends in it (`poster.pcraft`) stays, since the text may already have one
+/// filled in. `None` when nothing changes.
+pub fn interface_text(text: &str) -> Option<String> {
+    let still = still_type(text);
+    renamed(still.as_deref().unwrap_or(text)).or(still)
+}
+
+/// `text` with every `.pcraft` that no file name runs into replaced by `.still`, or `None` when there is none.
+fn still_type(text: &str) -> Option<String> {
+    const UPSTREAM_TYPE: &str = ".pcraft";
+    let mut out = String::new();
+    let mut kept = 0;
+    for (at, found) in text.match_indices(UPSTREAM_TYPE) {
+        let before = text.get(..at).and_then(|t| t.chars().next_back());
+        if before.is_none_or(|c| c.is_whitespace() || "(*/,\"'“‘«「（、".contains(c)) {
+            out.push_str(text.get(kept..at)?);
+            out.push_str(".still");
+            kept = at + found.len();
+        }
+    }
+    (kept > 0).then(|| out + text.get(kept..).unwrap_or_default())
+}
+
 /// `text` as it is shown: with this app's name in place of the upstream one.
 pub fn shown(text: impl Into<String>) -> String {
     let text = text.into();
@@ -48,7 +72,7 @@ pub fn shown_profile(name: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{NAME, renamed, shown_profile};
+    use super::{NAME, interface_text, renamed, shown_profile};
 
     #[test]
     fn a_built_in_profile_shows_this_apps_name_and_a_file_keeps_its_own() {
@@ -63,5 +87,21 @@ mod tests {
         assert_eq!(shown.matches(NAME).count(), 2);
         assert_eq!(shown.matches('.').count(), 2, "{shown}");
         assert_eq!(renamed("Open a file."), None);
+    }
+
+    #[test]
+    fn interface_text_names_this_apps_file_type() {
+        assert_eq!(interface_text("Choose PhotoCraft (.pcraft).").as_deref(), Some("Choose Hold Still (.still)."));
+        assert_eq!(interface_text("Save Full-Size Composite in .pcraft Files").as_deref(), Some("Save Full-Size Composite in .still Files"));
+        assert_eq!(interface_text("Restart PhotoCraft."), renamed("Restart PhotoCraft."));
+        assert_eq!(interface_text("Open a file."), None);
+        assert_eq!(interface_text("PSD, PSB, .pcraft or *.pcraft").as_deref(), Some("PSD, PSB, .still or *.still"));
+    }
+
+    #[test]
+    fn a_file_name_in_interface_text_keeps_its_extension() {
+        assert_eq!(interface_text("old.pcraft was saved over from another tab"), None);
+        assert_eq!(interface_text("\"my art (2).pcraft\" has no file"), None);
+        assert_eq!(interface_text("Save old.pcraft as .pcraft").as_deref(), Some("Save old.pcraft as .still"));
     }
 }

@@ -504,3 +504,20 @@ fn an_environment_override_counts_as_a_process_option() {
     let reason = skip_reason(&LaunchContext { launch_options: &with(&[("PHOTOCRAFT_PRESENT_MODE", "novsync")]), ..base });
     assert!(reason.as_deref().is_some_and(|r| r.contains("--present-mode")), "{reason:?}");
 }
+
+/// A portable copy's launches meet in the user's own temporary folder, each copy in its own.
+#[test]
+fn portable_launches_meet_per_user_and_per_copy() {
+    use crate::app_dirs::Mode;
+    let temp = tempfile::tempdir().unwrap();
+    let at = |mode, dir: &str| meeting_folder(mode, Path::new(dir), temp.path());
+    assert_eq!(at(Mode::Platform, "C:/data"), Some(PathBuf::from("C:/data")));
+    assert_eq!(at(Mode::Override, "C:/data"), None);
+    let one = at(Mode::Portable, "C:/one/HoldStillData");
+    assert_eq!(one.is_some(), cfg!(windows));
+    if let Some(one) = one {
+        assert!(one.starts_with(temp.path()) && one.is_dir());
+        assert_eq!(at(Mode::Portable, "c:/ONE/HoldStillData"), Some(one.clone()));
+        assert_ne!(at(Mode::Portable, "C:/two/HoldStillData"), Some(one));
+    }
+}

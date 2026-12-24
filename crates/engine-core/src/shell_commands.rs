@@ -87,8 +87,9 @@ pub const SHELL_COMMANDS: &[(&str, &str, &[&str], Option<&str>)] = &[
     ("window.nextDocument", "Next Document", &[], Some("Ctrl+Tab")),
     ("window.previousDocument", "Previous Document", &[], Some("Ctrl+Shift+Tab")),
     ("edit.search", "Search…", &["Edit"], Some("Cmd+F")),
-    ("help.github", "Original Project on GitHub", &["Help"], None),
+    ("help.learn", "Learn PhotoCraft", &["Help"], None),
     ("help.checkForUpdates", "Check for Updates…", &["Help"], None),
+    ("file.showStillPreviews", "Show Pictures on .still Files", &["File"], None),
     ("help.systemInfo", "System Info…", &["Help"], None),
     ("help.about", "About PhotoCraft", &["Help"], None),
 ];

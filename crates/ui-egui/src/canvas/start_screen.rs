@@ -25,13 +25,12 @@ pub(super) fn start_screen(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
     // The source reads the app, so the page binds copies of the view and the sort and they are written back after.
     let (mut view, mut sort) = (app.ui.chrome.home_recent_view, app.ui.chrome.home_recent_sort);
     let links = links();
-    let footer = footer_links();
     let actions = {
         let source = crate::home_recent_ui::source(app, &ctx);
         StartScreen::new(Bind::bound(&mut view), Bind::bound(&mut sort), &recent)
             .thumbnails(&thumbs, &source)
             .links(&links[..])
-            .home_layout(Label::from(crate::native_menu::APP_NAME), &footer[..])
+            .home_layout(Label::from(crate::native_menu::APP_NAME), &[])
             .max_recent(cap.max(1))
             .card_zoom(HOME_CARD_ZOOM)
             // The list is a table of Name, Type, Recent and Size; a card shows its extension as a badge (#19553).
@@ -84,13 +83,8 @@ fn reveal(app: &mut PhotocraftApp, path: &std::path::Path) {
 fn links() -> [StartLink; 2] {
     [
         StartLink::command(tl!("Home"), Some(IconId::new("home")), "window.home").selected(true),
-        StartLink::url(tl!("Learn"), Some(IconId::new("sparkles")), crate::links::TUTORIALS),
+        StartLink::url(tl!("Learn"), Some(IconId::new("sparkles")), crate::links::LEARN),
     ]
-}
-
-/// The original project's source, at the bottom of the Home rail.
-fn footer_links() -> [StartLink; 1] {
-    [StartLink::url(tl!("Original Project"), Some(IconId::new("link_layers")), crate::links::GITHUB)]
 }
 
 /// Shows Home over the open documents, or leaves it for them: the rule of the options bar's Home button, the Home

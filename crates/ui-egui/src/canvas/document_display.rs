@@ -632,6 +632,8 @@ pub(crate) fn show(app: &mut PhotocraftApp, ui: &mut egui::Ui, view: &mut View, 
             let one = photocraft_compose::Buffer::filled(DRect::from_xywh(0, 0, 1, 1), [c[0], c[1], c[2], 1.0]);
             super::display::display_image(display.as_deref(), &one).pixels.first().copied()
         });
+        // The old picture up to the line of Before and After, for the picture slot after the document.
+        let before_picture = if primary { super::before_after::picture(app, ctx, &craft::ui::runtime::env::Env::of(ui), &space.view, idx) } else { Vec::new() };
         let app: &PhotocraftApp = app;
         let (gpu, composite) = match prepared {
             Some(Prepared::Gpu(picture)) => (Some(picture), None),
@@ -666,6 +668,7 @@ pub(crate) fn show(app: &mut PhotocraftApp, ui: &mut egui::Ui, view: &mut View, 
         // The moving pixels over the document, which hides the layer they come from, and under the controls.
         space.paint_picture(ctx, transform_picture);
         space.paint_picture(ctx, clipping);
+        space.paint_picture(ctx, before_picture);
         // Layer Edges is above the picture and below the guides and selection controls.
         if let Some(edges) = super::transform_controls::layer_edges(app, idx) {
             space.paint_picture(ctx, layer_edge_shapes(&space.view, ppp, &edges));
@@ -970,6 +973,9 @@ fn canvas_controls(
         crate::perspective_crop_ui::body(app, ui, rect);
     }
     crate::analysis::canvas::body(app, ui, rect, host);
+    if primary {
+        super::before_after::show_line(app, ui, rect, host.idx);
+    }
     // The frame is the active document's: another document on screen shows none (#18368).
     if primary && app.session.active_index() == Some(host.idx) {
         reported.crop = super::tools::crop::show_frame(app, ui, rect);

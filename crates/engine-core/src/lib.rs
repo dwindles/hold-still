@@ -171,7 +171,7 @@ pub use cmd::vp_cmds;
 pub use cmd::warp_cmds;
 pub use cmd::web_cmds;
 pub use cmd::wia_cmds;
-pub use cmd::{ai_cmds, creative_cmds, looks_cmds, social_cmds, sprite_cmds, thumbnail_cmds};
+pub use cmd::{ai_cmds, before_after_cmds, creative_cmds, looks_cmds, social_cmds, sprite_cmds, thumbnail_cmds};
 pub use doc_state::{CopiedShapeAttributes, CopiedStyle, DocState, DocStateInputs, PRECHECKED, RoleModel, ToolState, selected_in};
 pub use error::{EngineError, Result};
 pub use install::{command_tables, install, register, session};

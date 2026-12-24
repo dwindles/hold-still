@@ -41,6 +41,36 @@ Before publishing: check the name for trademarks; the packaging files
 (`packaging/`), the user guide (`book/`, `docs/`) and the nightly channel still carry upstream's
 names and links.
 
+## The .still file type
+
+`.still` and `.pcraft` are the same format under two names; files are told apart by their contents, not their
+extension. `photocraft_format::is_native_extension` is the one place that lists the names. New documents save as
+`.still`, a `.pcraft` file keeps its name, and crash-recovery files stay `.pcraft`. In the interface's own words
+`brand::interface_text` swaps `.pcraft` for `.still`, so the translation keys stay as upstream wrote them; text
+with a file name in it goes through `brand::shown`, which leaves file names alone.
+
+The Learn links go to `links::LEARN` on holdonquietly.com. That page has to be online before a version that links
+to it is released, and its `#smart-objects` heading has to stay.
+
+## Pictures on .still files in Windows
+
+`packaging/windows/still-preview` is the library Explorer loads to draw a `.still` file's picture, from the
+`thumb.png` or `composite/preview.png` inside it. It and `packaging/windows/shell-notify` need `unsafe`, so they are
+outside the workspace, and `cargo test` and clippy have to be run in `still-preview` separately.
+
+`crates/ui-egui/src/still_files.rs` registers it for the signed-in user, only when they turn on File › Show Pictures on
+.still Files or say yes to the question after their first `.still` save. The same command removes every key it
+wrote. Explorer keeps a library it uses open, so a copy in `HoldStillData/explorer` is registered, and updates can
+replace the one beside the program. A copy without `Still Preview.dll` or `portable.txt` doesn't offer the command.
+
+A double-click starts the app again, which hands the file to the open window. Portable copies on Windows find each
+other through a folder in the user's temporary folder (`single_instance::meeting_folder`).
+
+## Before and after
+
+`view.beforeAfter` draws the line on the canvas and `file.export.beforeAfter` saves a picture or clip. "Before" is the
+History state marked in the History panel, which is the picture as opened until the user clicks another box there.
+
 ## Building on the PC this was made on
 
 `. studio/env-msvc.sh`, run from the repository folder, sets up the Microsoft toolchain (Visual Studio Build
@@ -48,7 +78,8 @@ Tools and the Windows SDK). Build files go to `target`, or to `CARGO_TARGET_DIR`
 
     bash studio/quick.sh build -p photocraft     # to try a change: compiles only what changed since the last time
     cargo build --release --locked -p photocraft
-    python studio/pack.py target/release/photocraft.exe <models folder> <output folder>
+    cargo build --release --locked --manifest-path packaging/windows/still-preview/Cargo.toml --target-dir target/still-preview
+    python studio/pack.py target/release/photocraft.exe target/still-preview/release/still_preview.dll <models folder> <output folder>
 
 A test build of everything takes about 40 GB with its benchmarks and debug data, so watch the free space.
 More than about 5 jobs fills 32 GB of memory.
@@ -58,15 +89,20 @@ More than about 5 jobs fills 32 GB of memory.
 - AI image generation (would need the user's own service key).
 - The app is not signed, so Windows warns about an unknown publisher.
 
-## Test state (24 December 2026, 0.24.9, Windows, Microsoft toolchain)
+## Test state (24 December 2026, after 0.24.9, Windows, Microsoft toolchain)
 
-Passed: clippy with `-D warnings` on `ml`, `engine-core`, `engine`, `ui-egui`, `automation`, `algo` and the
-app; `xtask layers`, `panel-commands`, `parity`, `wasm`; `panic_hunt`; the library tests of the app, `automation`
-and the CLI; the AI tests with the real models; the updater's own tests; a real update from 0.24.6 to the published 0.24.7. The last full `photocraft-ui-egui` run had 12,791
-passes and 11 failures, and `photocraft-engine-core` 6,741 and 1, all of them listed below.
+Passed: clippy with `-D warnings` on `engine-core`, `engine`, `ui-egui`, `automation`, the app and `still-preview`;
+`xtask layers`, `panel-commands` and the parity list; the library tests of `engine-core` (6,755), `engine`, `automation`,
+`format` and `io`, the integration tests of `format` and `io`, and `still-preview`'s. `photocraft-ui-egui`'s library had
+12,806 passes; the 12 that failed are the known ones below, or passed when run again on their own. Of
+`photocraft-engine --test it`, the tests on shortcuts, smart objects, actions, packages, variables, placing, saving and
+opening ran. Tried in the real app: the before and after line, its JPEG, MP4 and GIF, turning the pictures on `.still`
+files on and off, and opening a file while the app runs. Not seen yet: the pictures in a real Explorer window.
 
-Not repeated since 0.24.8: `wasm`, `panic_hunt`, the CLI and `ml` tests, and the whole `photocraft-engine --test it`
-(0.24.9 ran its `shortcut_sets` tests).
+Not repeated since 0.24.8: `wasm`, `panic_hunt`, the CLI and `ml` tests, and the whole `photocraft-engine --test it`.
+
+`xtask parity` builds the unoptimized app from nothing, which takes most of an hour. This gives the same file from the
+quick build: `bash studio/quick.sh run -p photocraft-ui-egui --example parity -- --write docs/parity-checklist.md`.
 
 Known failures, none in what this version adds:
 
@@ -74,6 +110,8 @@ Known failures, none in what this version adds:
   are not on this PC, and which of them fail varies. 5 more pass with `PHOTOCRAFT_NO_SYSTEM_FONTS=1`, which in turn makes 2
   `font_picker_stack_tests` fail. 9 others fail only in a full run under load and pass on their own.
 - `photocraft-engine-core`: `an_installed_family_is_registered...` also fails only under load.
+- `photocraft-format --test it`: `scratch_retry` damages the scratch file all tests share, so others fail beside it. Run it
+  on its own and the rest with `--skip scratch_retry`.
 - `photocraft-automation --test it`: one test makes a symbolic link, which Windows refuses without extra rights.
 - `photocraft --test it`: six `control_exit_code` tests hang. The app exits with status 2 as
   expected (checked by hand), but the `reg.exe` that `crates/text/src/cjk.rs` starts to read the

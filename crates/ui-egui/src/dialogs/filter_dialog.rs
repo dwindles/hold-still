@@ -350,6 +350,7 @@ pub fn has_dialog(command: &str) -> bool {
             command,
             "image.trim"
                 | "file.export.socialSizes"
+                | super::before_after_ui::COMMAND
                 | "file.export.spriteSheet"
                 | "image.aiEnlarge"
                 | "image.sprites.sheetFromLayers"
@@ -582,6 +583,7 @@ pub(crate) fn params(app: &mut PhotocraftApp, command: &str, spec: &str) -> Vec<
                 p = Param::new(p.key, p.label, ParamKind::text("Shape 1")).select_on_focus();
             }
             p = thumbnail_row(command, p);
+            p = super::before_after_ui::row(app, command, p);
             if command == "layer.new.artboardFromLayers" && p.key == "name" {
                 p = p.select_on_focus();
             }

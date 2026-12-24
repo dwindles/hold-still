@@ -25,6 +25,7 @@ use crate::state::Tool;
 
 pub mod artboard_ui;
 pub(crate) mod background_redraw;
+pub(crate) mod before_after;
 pub(crate) mod cam_preview;
 pub mod canvas_tool_menu;
 pub mod channel_view;

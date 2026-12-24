@@ -275,6 +275,7 @@ fn show_snap_extras_and_screen_modes_are_state() {
         "view.extras",
         "view.screenMode.fullScreen",
         "view.flipHorizontal",
+        "view.beforeAfter",
         "window.arrange.fourUp",
         "type.fontPreviewSize.huge",
         "type.languageOptions.eastAsianFeatures",

@@ -51,6 +51,10 @@ blake3 = { version = "1.8", default-features = false, features = ["pure"] }
 photocraft-codecs = { workspace = true }
 photocraft-formats = { workspace = true }
 flate2 = { workspace = true }
+# Before and After's clips: H.264 in MP4, and animated GIFs whose frames hold only what changed.
+craft-video = { workspace = true }
+craft-media = { workspace = true }
+gif = "0.14"
 craft-print = { workspace = true }
 # The framework through its facade: the actions model (`craft::automation`), the `.kys` model
 # (`craft::keymap`), the palette (`craft::color_ui`), preferences storage and autosave
@@ -89,6 +93,8 @@ photocraft-ipp = { workspace = true }
 [dev-dependencies]
 craft-affinity = { workspace = true, features = ["synth"] }
 craft-develop-model = { workspace = true }
+# Reads back the clips the tests write.
+craft-video = { workspace = true, features = ["h264-decode"] }
 photocraft-io = { workspace = true, features = ["testgen"] }
 # Synthetic camera raw files for the open tests.
 photocraft-raw = { workspace = true, features = ["testgen"] }

@@ -523,8 +523,8 @@ fn load_thumbnail_image_bounded(path: &str, file_len: u64) -> Option<ColorImage>
         ..Default::default()
     };
 
-    // 2. If .pcraft, read the embedded thumbnail PNG
-    if ext.eq_ignore_ascii_case("pcraft") {
+    // 2. If .still or .pcraft, read the embedded thumbnail PNG
+    if photocraft_format::is_native_extension(ext) {
         if std_path.is_dir() {
             let thumb_path = std_path.join("thumb.png");
             if let Ok(thumb_meta) = std::fs::metadata(&thumb_path)

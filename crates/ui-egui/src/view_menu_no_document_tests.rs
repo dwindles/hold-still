@@ -6,9 +6,10 @@ use serde_json::json;
 use crate::PhotocraftApp;
 
 /// Greyed with no document open.
-const NEEDS_DOCUMENT: [&str; 7] = [
+const NEEDS_DOCUMENT: [&str; 8] = [
     "view.rulers",
     "view.flipHorizontal",
+    "view.beforeAfter",
     "view.patternPreview",
     "view.extras",
     "view.pixelAspectRatioCorrection",

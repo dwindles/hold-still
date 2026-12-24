@@ -70,7 +70,7 @@ impl PngImport {
         // are a PNG (for example, an invalid `.pcraft` file). The ordinary importer still uses
         // content detection and can open a PNG copied to a bare name.
         let extension = name.rsplit(['/', '\\']).next().and_then(|file| file.rsplit_once('.')).map(|(_, ext)| ext);
-        if extension.is_some_and(|ext| photocraft_formats::from_extension(ext) == Some(photocraft_formats::Format::Pcraft)) {
+        if extension.is_some_and(photocraft_format::is_native_extension) {
             return Ok(None);
         }
         if crate::route(name, bytes) != Route::Flat || codecs::detect(bytes) != Some(Format::Png) {

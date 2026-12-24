@@ -76,6 +76,8 @@ blake3 = { version = "1.8", default-features = false, features = ["pure"] }
 winsafe = { version = "=0.0.29", default-features = false, features = ["kernel", "dxgi", "advapi", "user"] }
 # Share window on Windows (`dialogs/export_dialog.rs`, `share`). Pinned like winsafe above.
 robius-share = "=0.3.0"
+# Tells Explorer that `.still` files were linked (`still_files.rs`).
+hold-still-shell-notify = { path = "../../packaging/windows/shell-notify" }
 
 # Safe physical display dimensions for View > Actual Size. Both are already in the lockfile.
 [target.'cfg(target_os = "macos")'.dependencies]

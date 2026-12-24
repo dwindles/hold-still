@@ -1,17 +1,23 @@
-use craft::ui::contract::Show as _;
+use craft::behavior::IconId;
+use craft::theme::Variant;
+use craft::ui::buttons::{Button, IconButton};
+use craft::ui::contract::{Props as _, Show as _};
 use craft::ui::shell::{Title, TitleBar};
 
 use super::{PhotocraftApp, brand};
+use crate::updates_ui::Offer;
 
 // ----------------------------------------------------------------------------- title bar
 
-/// The app's top bar, in the shell's title slot: brand mark, menus and the document title. Nothing else sits at its
-/// far end, as in the reference application: the workspace switcher, command search and appearance mode live in
-/// Window › Workspace, Edit › Search and Window › Appearance (#13577).
+/// The app's top bar, in the shell's title slot: brand mark, menus, the document title and, at its far end, the
+/// update button ([`update_button`]). Nothing else sits there, as in the reference application: the workspace switcher,
+/// command search and appearance mode live in Window › Workspace, Edit › Search and Window › Appearance (#13577).
 /// The framework `TitleBar` follows the window's frame: with the app's own frame (Windows and Linux) it is also the
 /// window's title bar and the caption buttons take its ends; with the system's frame it shows the content and no title.
 pub fn title_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
     let title = title_text(app);
+    let offer = crate::updates_ui::offer(app);
+    let mut update = false;
     let out = TitleBar::new().show_titled(
         ui,
         Title::new(title),
@@ -22,11 +28,34 @@ pub fn title_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
                 crate::menus::menu_bar(app, ui);
             }
         },
-        |_, _| {},
+        |ui, _| {
+            if let Some(offer) = &offer {
+                update |= update_button(ui, offer);
+            }
+        },
     );
+    if update && let Err(e) = crate::menus::invoke(app, ui.ctx(), "help.checkForUpdates", serde_json::json!({})) {
+        app.ui.status = e;
+        app.ui.status_error = true;
+    }
     // The bar never closes the window: File › Exit asks about unsaved work first.
     if out.close_requested {
         let _ = crate::menus::invoke(app, ui.ctx(), "file.exit", serde_json::json!({}));
+    }
+}
+
+/// The update button: a plain icon while there is nothing new, and a filled button saying Update once a newer release is
+/// known or downloaded. Whether it was clicked; it runs Help › Check for Updates.
+fn update_button(ui: &mut egui::Ui, offer: &Offer) -> bool {
+    let icon = IconId::new("refresh");
+    let lit = |ui: &mut egui::Ui, tip: String| Button::new(tl!("Update")).icon(icon.clone()).variant(Variant::PRIMARY).tooltip(tip).show(ui).clicked();
+    match offer {
+        Offer::Nothing => {
+            let tip = tl!("Check for Updates");
+            IconButton::new(icon).label(tip).tooltip(tip).show(ui).clicked()
+        }
+        Offer::Release(version) => lit(ui, crate::i18n::fmt(tl!("PhotoCraft {version} is available"), &[("version", version)])),
+        Offer::Restart => lit(ui, tl!("Restart to install the update").to_owned()),
     }
 }
 

@@ -119,8 +119,8 @@ pub fn openable_name(path: &str) -> bool {
 /// TIFF extension, so a save under that name isn't a plain TIFF without its MIP levels.
 #[cfg(not(target_arch = "wasm32"))]
 const OPENABLE: &[&str] = &[
-    "pdn", "ora", "xcf", "xcfgz", "kra", "krz", "psd", "psb", "psdt", "pcraft", "svg", "svgz", "af", "afdesign", "afphoto", "afpub", "dng", "cr2", "nef",
-    "nrw", "arw", "pef", "tx",
+    "pdn", "ora", "xcf", "xcfgz", "kra", "krz", "psd", "psb", "psdt", "still", "pcraft", "svg", "svgz", "af", "afdesign", "afphoto", "afpub", "dng", "cr2",
+    "nef", "nrw", "arw", "pef", "tx",
 ];
 
 pub(crate) fn file_name(path: &str) -> String {
@@ -133,27 +133,27 @@ pub fn extension(path: &str) -> Option<String> {
 }
 
 /// Whether a save without a new path may write back to `path` as far as its format goes: only
-/// layered files (PSD, PSB, OpenRaster, .pcraft). A flat file goes through Save As instead, so it
+/// layered files (PSD, PSB, OpenRaster, .still, .pcraft). A flat file goes through Save As instead, so it
 /// is never flattened over the original. Whether this document fits is [`holds_at`].
 pub fn saves_in_place(path: &str) -> bool {
     extension(path).is_some_and(|ext| layered_extension(&ext))
 }
 
 /// Whether the lower-case extension `ext` names a layered document format (PSD, PSB, OpenRaster,
-/// .pcraft). A save to one becomes the document's file; any other format is a copy for automation
+/// .still, .pcraft). A save to one becomes the document's file; any other format is a copy for automation
 /// saves, desktop and headless alike (#1547, #2579).
 pub fn layered_extension(ext: &str) -> bool {
-    matches!(ext, "psd" | "psb" | "pcraft" | "ora")
+    matches!(ext, "psd" | "psb" | "still" | "pcraft" | "ora")
 }
 
 /// Whether a file in format `ext` (lower-case) holds the whole of `doc`, so it can be the
-/// document's own file: PSD, PSB and .pcraft always; OpenRaster only when it drops nothing (no
+/// document's own file: PSD, PSB, .still and .pcraft always; OpenRaster only when it drops nothing (no
 /// adjustment layers, styles, masks…, [`photocraft_io::ora_losses`]). A save to a format that
 /// doesn't hold the document is a copy, and File › Save goes through Save As, so an editable
 /// original is never overwritten with less than it had (#3806).
 pub fn holds(doc: &photocraft_doc::Document, ext: &str) -> bool {
     match ext {
-        "pcraft" => true,
+        "still" | "pcraft" => true,
         "psd" | "psb" => !has_surface_mockups(doc),
         "ora" => photocraft_io::ora_losses(doc).is_empty(),
         _ => false,
@@ -177,7 +177,7 @@ pub fn losses_at(doc: &photocraft_doc::Document, path: &str) -> Vec<String> {
 
 /// A surface mockup remains editable only in the native format.
 pub fn mockup_export_loses_editability(doc: &photocraft_doc::Document, ext: Option<&str>) -> bool {
-    ext != Some(photocraft_format::EXTENSION) && has_surface_mockups(doc)
+    !ext.is_some_and(photocraft_format::is_native_extension) && has_surface_mockups(doc)
 }
 
 fn has_surface_mockups(doc: &photocraft_doc::Document) -> bool {

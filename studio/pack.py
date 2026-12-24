@@ -1,6 +1,6 @@
 """Packs the portable Windows app and the smaller file an update needs.
 
-    python studio/pack.py <photocraft.exe> <models folder> <output folder>
+    python studio/pack.py <photocraft.exe> <still_preview.dll> <models folder> <output folder>
 
 Writes <output>/Hold Still (the app's folder) and the two files a release needs:
 - Download-Hold-Still-<version>.zip, the whole folder, for a first download;
@@ -10,12 +10,13 @@ Writes <output>/Hold Still (the app's folder) and the two files a release needs:
 import pathlib, re, shutil, sys, zipfile
 
 root = pathlib.Path(__file__).resolve().parent.parent
-exe, models, out = map(pathlib.Path, sys.argv[1:4])
+exe, preview, models, out = map(pathlib.Path, sys.argv[1:5])
 version = re.search(r'^version = "([^"]+)"', (root / "Cargo.toml").read_text(encoding="utf-8"), re.M)[1]
 app = out / "Hold Still"
 app.mkdir(parents=True, exist_ok=True)
 
-files = {"Hold Still.exe": exe, "README.md": root / "studio/portable.md"}
+# `still_files.rs` looks for the preview library under this name.
+files = {"Hold Still.exe": exe, "Still Preview.dll": preview, "README.md": root / "studio/portable.md"}
 files |= {n: root / n for n in ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE", "ATTRIBUTION.md")}
 for folder in (root / "licenses", root / "crates/ml/licenses"):
     files |= {f"licenses/{p.relative_to(folder).as_posix()}": p for p in folder.rglob("*") if p.is_file()}

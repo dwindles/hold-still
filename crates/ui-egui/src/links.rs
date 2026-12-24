@@ -1,19 +1,18 @@
-//! Project links: the Help menu, the About dialog and the start screen open these. This app has no
-//! website or issue tracker of its own yet, and its problems are not the original project's to
-//! answer, so only the original source and its documentation are linked.
+//! Project links: the Help menu, the start screen and some alerts open these. They are this app's own pages: its
+//! problems are not the original project's to answer. The original is credited in the About window and the licenses.
 
 use serde_json::{Value, json};
 
 use crate::PhotocraftApp;
 
-pub const TUTORIALS: &str = "https://getartcraft.com/tutorials";
-pub const GITHUB: &str = "https://github.com/storytold/photocraft";
-/// The user guide page about painting on a Smart Object (`docs/user/guides/paint-on-a-smart-object.md`), which the
-/// Classic gradient's Smart Object alert opens with Learn More (#12584).
-pub const SMART_OBJECT_HELP: &str = "https://getartcraft.com/docs/photocraft/guides/paint-on-a-smart-object";
+/// How to layer and texture a picture, and where to find textures.
+pub const LEARN: &str = "https://holdonquietly.com/hold-still/learn/";
+/// The part of [`LEARN`] about painting on a Smart Object, which the Classic gradient's Smart Object alert opens with
+/// Learn More (#12584).
+pub const SMART_OBJECT_HELP: &str = "https://holdonquietly.com/hold-still/learn/#smart-objects";
 
 /// Help-menu link commands: (id, url). Labels live in `menus::UI_COMMANDS`.
-pub const COMMANDS: &[(&str, &str)] = &[("help.github", GITHUB)];
+pub const COMMANDS: &[(&str, &str)] = &[("help.learn", LEARN)];
 
 pub fn url_for(id: &str) -> Option<&'static str> {
     static URLS: std::sync::OnceLock<std::collections::HashMap<&'static str, &'static str>> = std::sync::OnceLock::new();
@@ -75,7 +74,7 @@ mod tests {
             assert_eq!(opened.lock().unwrap().last().map(String::as_str), Some(*url), "{id}");
         }
         // The direct open() helper (Discord button / start-page links) also uses it.
-        open(&mut app, &ctx, GITHUB);
-        assert_eq!(opened.lock().unwrap().last().map(String::as_str), Some(GITHUB));
+        open(&mut app, &ctx, SMART_OBJECT_HELP);
+        assert_eq!(opened.lock().unwrap().last().map(String::as_str), Some(SMART_OBJECT_HELP));
     }
 }

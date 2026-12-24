@@ -21,6 +21,8 @@ The app isn't code-signed, so on another PC Windows may say "unknown publisher" 
 | Filter › Game Textures | Make Seamless, Normal Map |
 | Layer › Looks | 12 one-click color looks. Each is a group of normal layers, so you can change or undo it |
 | File › Export › Social Sizes | Saves one picture in up to 11 sizes for posts, stories, banners and thumbnails, with an optional file size limit |
+| View › Before and After | Drag a line across the picture to compare it with how it looked when you opened it |
+| File › Export › Before and After | Saves that comparison to post: a picture split by the line, or a short MP4 or GIF where the line sweeps across |
 | File › Export › Sprite Sheet | Packs your layers into one game sprite sheet, plus a JSON file listing the frames |
 | Image › Sprites | Makes a sheet from your layers as a new picture, or cuts a sheet back into layers |
 | Window › Adjustments | Blur, Noise, Sharpen, Effects and Stylize buttons under the icons. Each adds a layer you can change, mask, hide or delete later |
@@ -28,6 +30,20 @@ The app isn't code-signed, so on another PC Windows may say "unknown publisher" 
 | Edit › Preferences › Interface | UI Color and Accent Color: pick from 12 colors or use your own. Theme Default puts the original back |
 
 The AI tools run on your PC. They work offline and no picture is sent anywhere.
+
+## Saving your work
+
+Save as `.still` to keep every layer, mask and setting, so you can carry on later. It's Hold Still's own file
+type, made for this app. Files saved as `.pcraft` by older versions still open, and keep their name when you save.
+
+**File › Show Pictures on .still Files** makes Windows folders show the actual picture on each `.still` file, and
+opens the file here when you double-click it. The app offers this the first time you save one. Choose it again to
+turn it off. Turn it off before you delete the app, so Windows doesn't keep looking for it.
+
+For Photoshop or other editors, pick PSD in the save window. To post a picture, export it as PNG or JPEG.
+
+New to layers? **Learn** on the start screen opens
+[a short guide](https://holdonquietly.com/hold-still/learn/) to layers, textures and where to find them.
 
 ## Take it with you
 
@@ -38,6 +54,7 @@ drive or another PC. It needs 64-bit Windows.
 | File or folder | What it's for |
 |---|---|
 | `Hold Still.exe` | The app |
+| `Still Preview.dll` | Draws the pictures on `.still` files in Windows folders |
 | `ai-models` | The AI tools and the Thumbnail Maker's cutout. Everything else works without it |
 | `portable.txt` | Keeps your settings in this folder |
 | `HoldStillData` | Your settings. Made the first time you open the app |
@@ -47,9 +64,10 @@ Your pictures are not kept in this folder. They stay wherever you save them.
 
 ## Updates
 
-The app checks [its releases](https://github.com/dwindles/hold-still/releases) when it starts, and from
-Help › Check for Updates. When there is a newer one it downloads it, checks it, and swaps it in when you
-restart. Your settings are kept.
+The app checks [its releases](https://github.com/dwindles/hold-still/releases) when it starts. When there is
+a newer one, the button at the top right of the window lights up and says **Update**. Press it and the app
+downloads the new version, checks it, and swaps it in when you restart. Your settings are kept. The same button
+checks for updates at any other time, and so does Help › Check for Updates.
 
 ## Credits
 

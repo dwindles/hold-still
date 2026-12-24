@@ -788,7 +788,7 @@ fn package_copies_links_and_relinks() {
     for p in [r["folder"].as_str().unwrap(), docp, r["links"][0].as_str().unwrap()] {
         assert!(!p.contains('\\'), "{p}");
     }
-    assert!(docp.ends_with("Print Me Folder/Print Me.pcraft"));
+    assert!(docp.ends_with("Print Me Folder/Print Me.still"));
     let back = photocraft_io::import("Print Me.pcraft", &std::fs::read(docp).unwrap()).unwrap().document;
     let linked: Vec<String> = back
         .walk()
@@ -1799,7 +1799,7 @@ fn package_of_a_document_named_after_a_windows_device_is_written() {
     // The folder is "nul Folder" (#13098), no device name; the document in it still is renamed.
     assert_eq!(r["folder"].as_str().unwrap(), format!("{dir}/pkg/nul Folder"));
     let document = r["document"].as_str().unwrap();
-    assert!(document.ends_with("pkg/nul Folder/nul_.pcraft"), "{document}");
+    assert!(document.ends_with("pkg/nul Folder/nul_.still"), "{document}");
     assert!(std::path::Path::new(document).is_file());
 }
 

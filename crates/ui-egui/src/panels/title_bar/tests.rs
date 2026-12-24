@@ -166,3 +166,38 @@ fn a_double_click_windows_reports_on_the_free_title_bar_maximizes_the_window() {
     let sent = commands(&mut h, 3);
     assert!(sent.contains(&ViewportCommand::Maximized(true)), "the double click maximizes the window: {sent:?}");
 }
+
+/// The update button is a plain icon until a newer release is known, then says Update, and stays lit after the prompt is
+/// put off. An app that can't check for updates has no button.
+#[test]
+fn the_update_button_lights_up_when_there_is_a_newer_release() {
+    assert!(integrated_app(WINDOW, 1.0, |_| {}).query_by_label("Check for Updates").is_none(), "no updater, no button");
+
+    let mut h = integrated_app(WINDOW, 1.0, |app| {
+        let mut updater = craft::update::updater::Updater::new(&crate::UPDATE_APP, photocraft_engine::build_info::VERSION);
+        updater.set_checks_enabled(false);
+        app.updates_rt.set_updater_for_tests(updater);
+    });
+    let plain = h.get_by_label("Check for Updates").rect();
+    assert!(plain.left() > WINDOW.x / 2.0 && plain.right() <= h.get_by_label("Minimize").rect().left(), "before the caption buttons: {plain:?}");
+    assert!(h.query_by_label("Update").is_none());
+
+    crate::updates_ui::preview_release(h.state_mut(), "99.0.0", "https://example.com/99.0.0");
+    for _ in 0..200 {
+        h.step();
+        if h.query_by_label("Check for Updates").is_none() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    assert!(h.query_by_label("Check for Updates").is_none(), "the plain icon gives way to the lit button");
+    h.run_steps(4);
+    h.get_by_label("Later").click();
+    h.run_steps(4);
+    assert!(h.query_by_label("Later").is_none(), "the prompt is put off");
+    assert!(h.query_by_label("Update").is_some(), "and the button stays lit");
+
+    h.get_by_label("Update").click();
+    h.run_steps(2);
+    assert!(h.state().ui.updates_open, "it runs Help > Check for Updates");
+}

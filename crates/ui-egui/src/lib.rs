@@ -72,6 +72,7 @@ pub mod proxy;
 pub mod render_path;
 pub(crate) mod scratch_reads;
 pub mod state;
+mod still_files;
 pub mod texel_guard;
 pub mod theme;
 pub mod tone;
@@ -433,6 +434,10 @@ pub struct PhotocraftApp {
     pub(crate) reorder_preview_hit: bool,
     /// Patch Tool drag: the healed document at the pointer (`patch_preview`).
     pub(crate) patch_preview: Option<patch_preview::PatchPreview>,
+    /// File › Show Pictures on .still Files (`still_files`).
+    pub(crate) still_files: still_files::StillFiles,
+    /// View › Before and After: the line and the old picture (`canvas::before_after`).
+    pub(crate) before_after: canvas::before_after::BeforeAfter,
     /// Content-Aware Move drag or box shown with its result (`cam_preview`).
     pub(crate) cam_preview: Option<cam_preview::CamPreview>,
     /// Content-Aware Move drag: the document with a copy of the selected pixels at the pointer (`cam_preview`).

@@ -39,6 +39,7 @@ const TABLES: &[Table] = &[
     ("creative_cmds", crate::creative_cmds::specs),
     ("looks_cmds", crate::looks_cmds::specs),
     ("social_cmds", crate::social_cmds::specs),
+    ("before_after_cmds", crate::before_after_cmds::specs),
     ("thumbnail_cmds", crate::thumbnail_cmds::specs),
     ("ai_cmds", crate::ai_cmds::specs),
     ("sprite_cmds", crate::sprite_cmds::specs),
