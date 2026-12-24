@@ -412,6 +412,9 @@ impl Default for General {
     }
 }
 
+/// The value of [`Interface::ui_color`] and [`Interface::accent_color`] that keeps the theme's own colour.
+pub const THEME_COLOR: &str = "default";
+
 /// Preferences › Interface. The fields are in the page's order (its groups show in the order of their first row):
 /// Appearance (mode, themes, canvas), Presentation (language, font size, scale), then the options.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -429,6 +432,10 @@ pub struct Interface {
     pub favorite_themes: Vec<String>,
     /// Compact or Comfortable controls, shared with the other Craft apps like the mode and themes (#17096).
     pub density: UiDensity,
+    /// The colour the panels are tinted with, as `#rrggbb`, or `default` for the theme's own.
+    pub ui_color: String,
+    /// The colour of buttons, highlights and selections, as `#rrggbb`, or `default` for the theme's own.
+    pub accent_color: String,
     /// Pasteboard colour of the Standard slot ([`PasteboardSlot::Standard`]; `canvasCustomColor` when "custom").
     pub canvas_color: CanvasColor,
     pub canvas_custom_color: String,
@@ -568,6 +575,8 @@ impl Default for Interface {
             light_theme: "craft.pro".into(),
             favorite_themes: Vec::new(),
             density: UiDensity::Compact,
+            ui_color: THEME_COLOR.into(),
+            accent_color: THEME_COLOR.into(),
             canvas_color: CanvasColor::Default,
             canvas_custom_color: "#6090c0".into(),
             full_screen_with_menus_canvas_color: CanvasColor::Default,

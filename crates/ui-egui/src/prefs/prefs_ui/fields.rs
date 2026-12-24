@@ -524,6 +524,9 @@ pub(super) fn rules(ctx: &egui::Context) -> Vec<SettingRule> {
     // (the backend's row) draws the adapter on Linux, and the recent files' open times show on Home.
     // Canvas Color draws its own dropdown, whose Select Custom Color… sets the custom colour (#25946).
     tweak(&mut rules, "interface.canvasColor", |r| r.custom());
+    // UI Color and Accent Color draw a list of presets with swatches and Select Custom Color….
+    tweak(&mut rules, super::custom_rows::interface_colors::UI_COLOR, |r| r.custom());
+    tweak(&mut rules, super::custom_rows::interface_colors::ACCENT_COLOR, |r| r.custom());
     for path in [
         "interface.theme",
         "interface.canvasCustomColor",
@@ -953,6 +956,8 @@ fn interface_group(key: &str) -> &'static str {
         | "lightTheme"
         | "favoriteThemes"
         | "density"
+        | "uiColor"
+        | "accentColor"
         | "canvasColor"
         | "canvasCustomColor"
         | "fullScreenWithMenusCanvasColor"
@@ -989,6 +994,8 @@ fn label_override(key: &str) -> Option<&'static str> {
         "uiScale" => "UI Scaling",
         "arrowKeysRotateBrushTip" => "Arrow Keys Rotate Brush Tip",
         "exrAcesCg" => "Open color-less EXR as ACEScg",
+        "uiColor" => "UI Color",
+        "accentColor" => "Accent Color",
         "darkTheme" => "Dark Theme",
         "lightTheme" => "Light Theme",
         "automaticallyCheckUpdates" => "Automatically Check for Updates",

@@ -24,6 +24,9 @@ use egui::{Color32, CornerRadius, FontData, FontFamily, FontId, Stroke, TextStyl
 use photocraft_engine::prefs::UiFontSize;
 use std::sync::Arc;
 
+mod user_colors;
+pub use user_colors::UserColors;
+
 /// PhotoCraft's own palettes: the suite themes it draws itself, each in the mode it has one for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Palette {
@@ -143,6 +146,8 @@ pub struct AppTheme {
     /// The definition the tokens were resolved from, which the runtime resolves its own from;
     /// `None` for a theme shown with PhotoCraft's palette.
     library: Option<Arc<ThemeDef>>,
+    /// The user's colours the tokens and the definition have.
+    colors: UserColors,
 }
 
 impl PartialEq for AppTheme {
@@ -152,7 +157,7 @@ impl PartialEq for AppTheme {
             (None, None) => true,
             _ => false,
         };
-        self.id == other.id && self.tokens == other.tokens && same_library
+        self.id == other.id && self.tokens == other.tokens && self.colors == other.colors && same_library
     }
 }
 
@@ -166,7 +171,12 @@ impl Default for AppTheme {
 impl From<Palette> for AppTheme {
     fn from(palette: Palette) -> Self {
         let (id, _) = palette.theme();
-        AppTheme { id: ThemeId::parse(id).unwrap_or_else(|_| ThemeId::suite_default()), tokens: Tokens::for_palette(palette), library: None }
+        AppTheme {
+            id: ThemeId::parse(id).unwrap_or_else(|_| ThemeId::suite_default()),
+            tokens: Tokens::for_palette(palette),
+            library: None,
+            colors: UserColors::default(),
+        }
     }
 }
 
@@ -213,7 +223,33 @@ impl AppTheme {
 
     /// Suite theme `def` shown in the dark or light mode with the tokens craft-theme resolved from it.
     pub fn resolved(def: Arc<ThemeDef>, dark: bool, resolved: &craft::theme::Resolved) -> Self {
-        AppTheme { id: def.id.clone(), tokens: Tokens::from_resolved(&resolved.tokens, dark), library: Some(def) }
+        AppTheme { id: def.id.clone(), tokens: Tokens::from_resolved(&resolved.tokens, dark), library: Some(def), colors: UserColors::default() }
+    }
+
+    /// This theme with the user's `colors`: `def` is its definition, which `resolve` gives the tokens of. Without one
+    /// the theme keeps its own.
+    pub(crate) fn with_colors(self, def: Option<&ThemeDef>, colors: UserColors, resolve: impl Fn(&ThemeDef) -> craft::theme::Resolved) -> Self {
+        if colors.is_default() {
+            return self;
+        }
+        let Some(def) = def else { return AppTheme { colors, ..self } };
+        let def = colors.theme(def);
+        let resolved = resolve(&def);
+        let tokens = match self.library {
+            Some(_) => Tokens::from_resolved(&resolved.tokens, self.tokens.dark),
+            None => colors.palette(self.tokens, &resolved),
+        };
+        AppTheme { id: self.id, tokens, library: Some(Arc::new(def)), colors }
+    }
+
+    /// The user's colours the theme is shown with.
+    pub(crate) fn colors(&self) -> UserColors {
+        self.colors
+    }
+
+    /// Whether this is `other` in the same mode, whatever the user's colours over either.
+    pub(crate) fn same_theme(&self, other: &AppTheme) -> bool {
+        self.id == other.id && self.is_dark() == other.is_dark()
     }
 
     /// The name PhotoCraft's Appearance settings give a theme it has a palette for.
@@ -225,7 +261,7 @@ impl AppTheme {
         &self.id
     }
 
-    /// The suite definition of a theme PhotoCraft has no palette for.
+    /// The suite definition of a theme PhotoCraft has no palette for, or shows with the user's colours.
     pub fn library(&self) -> Option<&Arc<ThemeDef>> {
         self.library.as_ref()
     }

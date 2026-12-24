@@ -38,6 +38,7 @@ use craft::ui::patterns::preferences::{CustomSettings, PreferencesWords, Setting
 use photocraft_engine::prefs::{BrushTipOutlineWeight, RawSharpen, RawSharpenAmount};
 
 pub(super) mod artboard_guides;
+pub(super) mod interface_colors;
 #[path = "path_control_color_rows.rs"]
 pub(super) mod path_control_color_rows;
 
@@ -202,6 +203,7 @@ impl CustomSettings<PrefPages> for PrefsCustom {
             }
             HOVER_LINE => hover_line_row(ui, draft, &self.pending_color),
             CANVAS_COLOR => canvas_color_row(ui, draft, &self.pending_color),
+            interface_colors::UI_COLOR | interface_colors::ACCENT_COLOR => interface_colors::row(ui, key, draft, &self.pending_color),
             HOVER_WIDTH => hover_width_row(ui, draft, self.lang),
             HOVER_PANEL => hover_panel_row(ui, draft),
             GRID_COLORS => grid_colors_row(ui, draft),

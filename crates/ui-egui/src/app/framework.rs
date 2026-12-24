@@ -17,7 +17,7 @@ use craft::host::target::{Backend, ShellInfo};
 use craft::host::{AppInfo, Files, Host, SectionStore};
 use craft::i18n::Direction;
 use craft::keymap::Overrides;
-use craft::theme::{AppDefaults, AppSizes, ComponentSet, ModeChoice, Size, SuiteChoice, ThemeId, ThemePair, resolve_sized};
+use craft::theme::{AppDefaults, AppSizes, ComponentSet, ModeChoice, Size, SuiteChoice, ThemeDef, ThemeId, ThemePair, resolve_sized};
 use craft::theme_store::{Scope, SelectionChange, SuiteClient, SuiteView};
 use craft::ui::canvas::ReadoutCorner;
 use craft::ui::contract::{MemoProps, Tracked};
@@ -45,7 +45,7 @@ use serde_json::Value;
 use super::PhotocraftApp;
 use crate::i18n;
 use crate::state::Tool;
-use crate::theme::AppTheme;
+use crate::theme::{AppTheme, UserColors};
 
 /// The store the dialogs that open their own window (RAW Develop, Vanishing Point) keep their size and place in:
 /// `window.json` in the settings folder `settings`. Without a settings folder (tests, the web) there is none, and those
@@ -646,20 +646,25 @@ impl Framework {
     /// The theme `id` to show in the dark or light mode: PhotoCraft's palette for it, else its
     /// tokens resolved from the suite's definition under the root's contrast, size and sizes, as
     /// the runtime resolves its own. A theme the suite can't resolve shows as PhotoCraft's default
-    /// for the mode.
-    pub(crate) fn theme_for(&self, id: &ThemeId, dark: bool, ctx: &egui::Context) -> AppTheme {
+    /// for the mode. `colors` are the user's own over it.
+    pub(crate) fn theme_for(&self, id: &ThemeId, dark: bool, colors: UserColors, ctx: &egui::Context) -> AppTheme {
         #[cfg(test)]
         self.theme_resolves.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        if let Some(theme) = AppTheme::palette(id, dark) {
-            return theme;
-        }
-        let Some(def) = self.suite.theme(id) else {
-            let defaults = defaults().theme;
-            return AppTheme::palette(if dark { &defaults.dark } else { &defaults.light }, dark).unwrap_or_default();
+        let resolve = |def: &ThemeDef| {
+            let root = base_root().mode(if dark { ModeChoice::Dark } else { ModeChoice::Light });
+            resolve_sized(def, root.appearance(ctx), None, &root.sizes)
         };
-        let root = base_root().mode(if dark { ModeChoice::Dark } else { ModeChoice::Light });
-        let resolved = resolve_sized(&def, root.appearance(ctx), None, &root.sizes);
-        AppTheme::resolved(Arc::new(def), dark, &resolved)
+        let palette = AppTheme::palette(id, dark).or_else(|| {
+            let defaults = defaults().theme;
+            (!self.suite.has_theme(id)).then(|| AppTheme::palette(if dark { &defaults.dark } else { &defaults.light }, dark).unwrap_or_default())
+        });
+        if let Some(theme) = palette {
+            // Only the user's colours need the definition.
+            let def = (!colors.is_default()).then(|| self.suite.theme(theme.id())).flatten();
+            return theme.with_colors(def.as_ref(), colors, resolve);
+        }
+        let Some(def) = self.suite.theme(id) else { return AppTheme::default().with_colors(None, colors, resolve) };
+        AppTheme::resolved(Arc::new(def.clone()), dark, &resolve(&def)).with_colors(Some(&def), colors, resolve)
     }
 
     /// The suite: the Preferences window's theme rows read it, and tests put themes in its library.
@@ -684,7 +689,7 @@ impl Framework {
     pub(crate) fn shows_fallback_for(&self, slot: &str, shown: &AppTheme) -> bool {
         let default = if shown.is_dark() { DEFAULT_DARK } else { DEFAULT_LIGHT };
         shown.id().as_str() == default
-            && shown.library().is_none()
+            && (shown.library().is_none() || !shown.colors().is_default())
             && ThemeId::parse(slot).is_ok_and(|id| self.theme_availability(&id) == Err(ThemeUnavailable::Unknown))
     }
 

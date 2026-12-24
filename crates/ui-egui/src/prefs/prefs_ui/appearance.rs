@@ -1,5 +1,5 @@
 use super::{AppearanceMode, Color32, PhotocraftApp, json, prefs};
-use crate::theme::AppTheme;
+use crate::theme::{AppTheme, UserColors};
 use craft::menu::{Node, ThemeChoice, ThemeLabels, ThemeMenu};
 use craft::theme::{Mode, ModeChoice, Selection, ThemeDef, ThemeId, ThemePair, Variants};
 use craft::ui::runtime::env::system_appearance;
@@ -89,10 +89,10 @@ pub(crate) fn cycle_appearance(app: &mut PhotocraftApp, ctx: &egui::Context) {
 /// Gray for a light one. The choice is saved like picking it in Preferences › Interface.
 pub(crate) fn step_brightness(app: &mut PhotocraftApp, ctx: &egui::Context, lighter: bool) -> Result<(), String> {
     let brightnesses = AppTheme::brightnesses();
-    let at = brightnesses.iter().position(|k| *k == app.ui.theme).unwrap_or(if app.ui.theme.is_dark() { 1 } else { 2 });
+    let at = brightnesses.iter().position(|k| k.same_theme(&app.ui.theme)).unwrap_or(if app.ui.theme.is_dark() { 1 } else { 2 });
     let next = if lighter { (at + 1).min(brightnesses.len() - 1) } else { at.saturating_sub(1) };
     let Some(theme) = brightnesses.get(next) else { return Ok(()) };
-    if *theme == app.ui.theme {
+    if theme.same_theme(&app.ui.theme) {
         return Ok(());
     }
     app.save_theme(theme)?;
@@ -241,7 +241,8 @@ pub(crate) fn sync_appearance(app: &mut PhotocraftApp, ctx: &egui::Context) {
     // The native service also covers Wayland sessions where winit has no system theme.
     let (slot, dark) = selected_slot(&app.session.prefs().interface, system_theme(app, ctx));
     let shown = &app.ui.theme;
-    if dark == shown.is_dark() && (slot == shown.id().as_str() || app.framework.shows_fallback_for(slot, shown)) {
+    let recolored = shown.colors() != UserColors::of(&app.session.prefs().interface);
+    if !recolored && dark == shown.is_dark() && (slot == shown.id().as_str() || app.framework.shows_fallback_for(slot, shown)) {
         return;
     }
     show_selected_theme(app, ctx);
@@ -256,7 +257,8 @@ pub(crate) fn show_selected_theme(app: &mut PhotocraftApp, ctx: &egui::Context) 
     if app.framework.theme_availability(&id) == Err(crate::app::framework::ThemeUnavailable::Loading) {
         return;
     }
-    let selected = app.framework.theme_for(&id, dark, ctx);
+    let colors = UserColors::of(&app.session.prefs().interface);
+    let selected = app.framework.theme_for(&id, dark, colors, ctx);
     if app.ui.theme != selected {
         app.apply_theme(ctx, selected);
     }

@@ -37,7 +37,8 @@ impl PhotocraftApp {
     /// the suite's read of it shows it. Returns the note for a theme still loading.
     pub(crate) fn pick_theme(&mut self, ctx: &egui::Context, id: &craft::theme::ThemeId, dark: bool) -> Option<String> {
         let Err(why) = self.framework.theme_availability(id) else {
-            let theme = self.framework.theme_for(id, dark, ctx);
+            let colors = theme::UserColors::of(&self.session.prefs().interface);
+            let theme = self.framework.theme_for(id, dark, colors, ctx);
             self.set_theme(ctx, theme);
             return None;
         };

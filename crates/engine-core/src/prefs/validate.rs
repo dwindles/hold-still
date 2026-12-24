@@ -325,6 +325,9 @@ pub fn check_value(path: &str, v: &Value) -> std::result::Result<(), String> {
     if matches!(path, "interface.darkTheme" | "interface.lightTheme") && v.as_str().and_then(super::theme_ids::parse).is_none() {
         return Err(format!("`{path}` must be a theme id"));
     }
+    if matches!(path, "interface.uiColor" | "interface.accentColor") && !v.as_str().is_some_and(|s| s == super::THEME_COLOR || parse_hex(s).is_some()) {
+        return Err(format!("`{path}` must be `default` or a `#rrggbb` colour"));
+    }
     if path == "interface.favoriteThemes" {
         let items = v.as_array().ok_or("`interface.favoriteThemes` must be a list of theme ids")?;
         if items.len() > super::theme_ids::MAX_FAVORITES {

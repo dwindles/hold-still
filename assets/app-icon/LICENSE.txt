@@ -1,6 +1,8 @@
 App icon (photocraft.svg, photocraft-small.svg, photocraft-1024.png, photocraft.icns,
-photocraft.ico, hicolor/): original artwork made for this app, a crescent moon and a four-point
-spark drawn from plain shapes by studio/icon.py. No third-party material. MIT OR Apache-2.0.
+photocraft.ico, hicolor/): a crying eye inside a camera's viewfinder marks, made by
+studio/icon.py from studio/icon-eye.webp. The eye photo is the logo of Hold On Quietly
+(holdonquietly.com), who chose it; its photographer is not known. The icon and the photo are not
+covered by this app's MIT OR Apache-2.0 licence: use your own icon in your own version.
 
 The photocraft-nightly.* files are the original PhotoCraft project's nightly icon, unchanged,
 MIT OR Apache-2.0. This app has no nightly channel and does not show them.

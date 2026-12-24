@@ -11,6 +11,8 @@ Based on storytold/photocraft e6f1498 (MIT OR Apache-2.0).
 - Thumbnail Maker: `thumbnail_cmds.rs`, its preview `ui-egui/src/dialogs/thumbnail_ui.rs`.
 - AI Cutout and AI Enlarge: `ai_cmds.rs` and `crates/ml` (rten). Model files: `ATTRIBUTION.md`. Tests that
   need them run only with `PHOTOCRAFT_AI_MODELS` set to their folder.
+- UI Color and Accent Color (`interface.uiColor`, `interface.accentColor`): `ui-egui/src/theme/user_colors.rs` lays them
+  over any theme; the rows are in `prefs/prefs_ui/custom_rows/interface_colors.rs`.
 - An updater of its own: `ui-egui/src/own_update.rs`.
 
 ## Updates
@@ -40,6 +42,7 @@ names and links.
 `. studio/env-msvc.sh`, run from the repository folder, sets up the Microsoft toolchain (Visual Studio Build
 Tools and the Windows SDK). Build files go to `target`, or to `CARGO_TARGET_DIR` if that is set. Then:
 
+    bash studio/quick.sh build -p photocraft     # to try a change: compiles only what changed since the last time
     cargo build --release --locked -p photocraft
     python studio/pack.py target/release/photocraft.exe <models folder> <output folder>
 

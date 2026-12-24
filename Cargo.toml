@@ -277,6 +277,16 @@ opt-level = 0
 [profile.test.package.craft-window]
 opt-level = 0
 
+# Trying a change on this PC (`studio/quick.sh`): no optimization across crates, and none of the interface.
+# Only the crates that changed are compiled again. Slower to use than a release build; never ship it.
+[profile.quick]
+inherits = "dev"
+debug = false
+
+# Nearly all of a rebuild is this crate, and optimizing it is most of that.
+[profile.quick.package.photocraft-ui-egui]
+opt-level = 0
+
 [profile.release]
 lto = "thin"
 codegen-units = 1

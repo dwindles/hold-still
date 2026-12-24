@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/app-icon/hicolor/256x256/apps/ai.storyteller.photocraft.png" width="128" height="128" alt="A crescent moon and a four-point spark on a dusk tile"></p>
+<p align="center"><img src="assets/app-icon/hicolor/256x256/apps/ai.storyteller.photocraft.png" width="128" height="128" alt="A crying eye inside a camera's viewfinder marks"></p>
 
 # Hold Still
 
