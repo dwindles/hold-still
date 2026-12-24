@@ -89,7 +89,7 @@ More than about 5 jobs fills 32 GB of memory.
 - AI image generation (would need the user's own service key).
 - The app is not signed, so Windows warns about an unknown publisher.
 
-## Test state (24 December 2026, after 0.24.9, Windows, Microsoft toolchain)
+## Test state (24 December 2026, 0.25.0, Windows, Microsoft toolchain)
 
 Passed: clippy with `-D warnings` on `engine-core`, `engine`, `ui-egui`, `automation`, the app and `still-preview`;
 `xtask layers`, `panel-commands` and the parity list; the library tests of `engine-core` (6,755), `engine`, `automation`,
