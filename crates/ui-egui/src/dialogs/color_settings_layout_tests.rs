@@ -213,7 +213,7 @@ fn the_working_space_menus_name_their_profiles_by_description() {
         let (h, id) = default_dialog();
         // The stored settings show as profile descriptions, never as the ids the command takes.
         assert_eq!(menus(&h, "RGB")[0], "sRGB IEC61966-2.1");
-        assert_eq!(menus(&h, "Gray")[0], "Dot Gain 20%-compatible (gamma 1.732, PhotoCraft)");
+        assert_eq!(menus(&h, "Gray")[0], "Dot Gain 20%-compatible (gamma 1.732, Hold Still)");
         for key in ["workingRgb", "workingCmyk", "workingGray"] {
             for (id, label) in options(key) {
                 assert_ne!(label, id, "{key}: {id} is not shown as its id");

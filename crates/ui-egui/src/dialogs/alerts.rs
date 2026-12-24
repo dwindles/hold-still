@@ -39,7 +39,7 @@ pub fn show(app: &mut PhotocraftApp, alert: Alert<'static>) -> DialogId {
 
 /// An alert titled with the app's name, with `message` and OK; see [`show`] for the one-per-message rule.
 pub fn alert(app: &mut PhotocraftApp, message: impl Into<String>) -> DialogId {
-    show(app, Alert::new(TITLE, message.into()))
+    show(app, Alert::new(TITLE, photocraft_engine::brand::shown(message)))
 }
 
 /// `message` with OK and "Don't show again", as the reference shows for warnings such as the
@@ -67,7 +67,7 @@ fn alert_once_under(app: &mut PhotocraftApp, title: &str, message: impl Into<Str
     if dismissed(app, pref) {
         return None;
     }
-    let prompt = StandardPrompt::custom(message.into())
+    let prompt = StandardPrompt::custom(photocraft_engine::brand::shown(message))
         .title(title.to_owned())
         .button(PromptChoice::Proceed, tl!("OK").to_owned())
         .dont_show_again()
@@ -83,7 +83,7 @@ pub fn alert_once_continue(app: &mut PhotocraftApp, message: impl Into<String>, 
     if dismissed(app, pref) {
         return None;
     }
-    let prompt = StandardPrompt::custom(message.into())
+    let prompt = StandardPrompt::custom(photocraft_engine::brand::shown(message))
         .title(TITLE)
         .button(PromptChoice::Proceed, tl!("Continue").to_owned())
         .button(PromptChoice::Cancel, tl!("Cancel").to_owned())
@@ -169,7 +169,7 @@ pub fn info_once(app: &mut PhotocraftApp, message: impl Into<String>, pref: &'st
     if dismissed(app, pref) {
         return None;
     }
-    let prompt = StandardPrompt::custom(message.into())
+    let prompt = StandardPrompt::custom(photocraft_engine::brand::shown(message))
         .title(TITLE)
         .icon(IconId::new("info"))
         .button(PromptChoice::Proceed, tl!("OK").to_owned())
@@ -184,7 +184,7 @@ pub(crate) fn preferences_warning_once(app: &mut PhotocraftApp, message: impl In
     if dismissed(app, pref) {
         return None;
     }
-    let prompt = StandardPrompt::custom(message.into())
+    let prompt = StandardPrompt::custom(photocraft_engine::brand::shown(message))
         .title(tl!("Preferences").to_owned())
         .icon(IconId::new("warning"))
         .button(PromptChoice::Proceed, tl!("OK").to_owned())

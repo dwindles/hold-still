@@ -209,3 +209,57 @@ fn cropped_samples_match_full_composite_with_translucent_layers_and_active_layer
         assert_eq!(sel::mask_from_surface(s.active().unwrap().doc.selection.as_ref(), s.active().unwrap().doc.bounds()), expected);
     }
 }
+
+/// [`fixture`] with a hidden layer above it, green on the left and red on the right, and an adjustment layer on top.
+/// Returns the ids of the two.
+fn layered() -> (Session, u64, u64) {
+    let mut s = fixture(SampleType::U8, false);
+    let made = s.execute("layer.new.layer", json!({"name": "Hidden"})).unwrap();
+    let hidden = made["layer"].as_u64().unwrap();
+    let doc = std::sync::Arc::make_mut(s.active_mut().unwrap().doc_mut());
+    let layer = doc.layer_mut(photocraft_doc::LayerId(hidden)).unwrap();
+    layer.visible = false;
+    layer.opacity = 0.2;
+    let surface = layer.surface_mut().unwrap();
+    surface.fill_rect(Rect::new(0, 0, 32, 24), &[0.0, 1.0, 0.0, 1.0]);
+    surface.fill_rect(Rect::new(32, 0, 64, 24), &[1.0, 0.0, 0.0, 1.0]);
+    let adjustment = s.execute("layer.newAdjustmentLayer.invert", json!({})).unwrap()["layer"].as_u64().unwrap();
+    (s, hidden, adjustment)
+}
+
+#[test]
+fn a_chosen_layer_is_judged_alone_by_every_select() {
+    let (mut s, hidden, _) = layered();
+    // Both are red blocks of the Background and green on the hidden layer, and the other way round.
+    let (left, right) = ((10, 10), (40, 10));
+    let picks = [json!({"select": "sampledColors", "points": [[left.0, left.1]], "fuzziness": 10}), json!({"select": "greens"})];
+    for pick in picks {
+        let mut params = pick.clone();
+        params["layer"] = json!(hidden);
+        for all_layers in [true, false] {
+            params["sampleAllLayers"] = json!(all_layers);
+            s.execute("select.colorRange", params.clone()).unwrap();
+            assert!(coverage_at(&s, left.0, left.1) > 0.9, "{params}: the hidden layer's green");
+            assert!(coverage_at(&s, 2, 20) > 0.9, "{params}: green there, gray on the Background");
+            assert_eq!(coverage_at(&s, right.0, right.1), 0.0, "{params}: red there, green on the Background");
+            assert_eq!(coverage_at(&s, 10, 40), 0.0, "{params}: the layer is empty there");
+            s.execute("select.deselect", json!({})).unwrap();
+        }
+    }
+    s.execute("select.colorRange", json!({"select": "highlights", "layer": hidden})).unwrap();
+    assert_eq!(coverage_at(&s, 60, 40), 0.0, "the Background's light gray is not the layer's");
+    let doc = &s.active().unwrap().doc;
+    let layer = doc.layer(photocraft_doc::LayerId(hidden)).unwrap();
+    assert!(!layer.visible && layer.opacity < 0.5, "the layer itself is left as it was");
+}
+
+#[test]
+fn a_layer_without_colours_or_a_missing_one_is_refused() {
+    let (mut s, _, adjustment) = layered();
+    for layer in [json!(adjustment), json!(987_654)] {
+        for select in ["sampledColors", "reds", "outOfGamut"] {
+            assert!(s.execute("select.colorRange", json!({"select": select, "layer": layer})).is_err(), "{select} on {layer}");
+        }
+    }
+    assert!(s.active().unwrap().doc.selection.is_none());
+}

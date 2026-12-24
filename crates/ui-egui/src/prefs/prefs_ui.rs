@@ -115,6 +115,8 @@ mod menus_tree_tests;
 #[cfg(test)]
 mod modal_backdrop_tests;
 #[cfg(test)]
+mod own_name_tests;
+#[cfg(test)]
 mod recovery_tests;
 
 #[cfg(test)]

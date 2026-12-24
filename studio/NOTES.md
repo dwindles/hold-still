@@ -13,6 +13,10 @@ Based on storytold/photocraft e6f1498 (MIT OR Apache-2.0).
   need them run only with `PHOTOCRAFT_AI_MODELS` set to their folder.
 - UI Color and Accent Color (`interface.uiColor`, `interface.accentColor`): `ui-egui/src/theme/user_colors.rs` lays them
   over any theme; the rows are in `prefs/prefs_ui/custom_rows/interface_colors.rs`.
+- Filter layers from the Adjustments panel (`ui-egui/src/panels/properties/adjustments.rs`), and five creative effects as
+  filter layers (`engine-core/src/filter_layer.rs`). A filter added to `FILTERS` needs a button there; a test checks it.
+- Color Range's Layer list: `ui-egui/src/dialogs/color_range_ui/window.rs` hosts the shared controls with the extra row;
+  the command's `layer` param is in `selection_cmds.rs` (`layer_alone`).
 - An updater of its own: `ui-egui/src/own_update.rs`.
 
 ## Updates
@@ -54,12 +58,15 @@ More than about 5 jobs fills 32 GB of memory.
 - AI image generation (would need the user's own service key).
 - The app is not signed, so Windows warns about an unknown publisher.
 
-## Test state (23 December 2026, Windows, Microsoft toolchain)
+## Test state (24 December 2026, 0.24.9, Windows, Microsoft toolchain)
 
 Passed: clippy with `-D warnings` on `ml`, `engine-core`, `engine`, `ui-egui`, `automation`, `algo` and the
 app; `xtask layers`, `panel-commands`, `parity`, `wasm`; `panic_hunt`; the library tests of the app, `automation`
-and the CLI; the AI tests with the real models; the updater's own tests; a real update from 0.24.6 to the published 0.24.7. The last full `photocraft-ui-egui` run had 12,779
-passes and 11 failures, all of them font or translation ones listed below.
+and the CLI; the AI tests with the real models; the updater's own tests; a real update from 0.24.6 to the published 0.24.7. The last full `photocraft-ui-egui` run had 12,791
+passes and 11 failures, and `photocraft-engine-core` 6,741 and 1, all of them listed below.
+
+Not repeated since 0.24.8: `wasm`, `panic_hunt`, the CLI and `ml` tests, and the whole `photocraft-engine --test it`
+(0.24.9 ran its `shortcut_sets` tests).
 
 Known failures, none in what this version adds:
 
@@ -67,10 +74,10 @@ Known failures, none in what this version adds:
   are not on this PC, and which of them fail varies. 5 more pass with `PHOTOCRAFT_NO_SYSTEM_FONTS=1`, which in turn makes 2
   `font_picker_stack_tests` fail. 9 others fail only in a full run under load and pass on their own.
 - `photocraft-engine-core`: `an_installed_family_is_registered...` also fails only under load.
+- `photocraft-automation --test it`: one test makes a symbolic link, which Windows refuses without extra rights.
 - `photocraft --test it`: six `control_exit_code` tests hang. The app exits with status 2 as
   expected (checked by hand), but the `reg.exe` that `crates/text/src/cjk.rs` starts to read the
   system language can stay frozen after a quick exit and keep the test's output pipe open. One
   frozen `reg.exe` is left per such launch. Cause not found.
 
-Not run: `xtask test-corpus` (needs a separate download), `photocraft-automation --test it` since the
-rename.
+Not run: `xtask test-corpus` (needs a separate download), and the whole `photocraft-ui-egui --test it`.

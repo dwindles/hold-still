@@ -35,8 +35,8 @@ pub use craft::automation::agents::{LAUNCH_TIMEOUT, LaunchFn};
 /// Prepares a headless session before its first call (see [`LiveConfig::prepare_headless`]).
 pub type PrepareFn = Box<dyn Fn(&mut Headless) + Send + Sync>;
 
-/// The app's name in the lookup's messages.
-const APP_NAME: &str = "PhotoCraft";
+/// The app's name in the lookup's messages, and its default agent folder's.
+const APP_NAME: &str = photocraft_engine::brand::FOLDER;
 /// The desktop app's file name beside the CLI (without `.exe`).
 const APP_EXE: &str = "photocraft";
 

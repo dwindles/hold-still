@@ -41,7 +41,7 @@ fn the_menus_tab_starts_at_the_built_in_default_set() {
     let mut s = crate::session();
     let r = menus(&mut s, json!({}));
     assert_eq!(r["activeSet"], json!(""), "no saved set is in use");
-    assert_eq!(r["defaultsName"], json!("PhotoCraft Defaults"), "the built-in set's name");
+    assert_eq!(r["defaultsName"], json!(crate::menu_sets::DEFAULTS_NAME), "the built-in set's name");
     assert_eq!(r["sets"], json!([]), "nothing saved yet");
     assert_eq!(r["modified"], json!(false), "the menus are the built-in set");
 }

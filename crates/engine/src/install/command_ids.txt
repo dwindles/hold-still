@@ -105,6 +105,11 @@ layer.newFilterLayer.stylize.solarize
 layer.newFilterLayer.other.highPass
 layer.newFilterLayer.other.minimum
 layer.newFilterLayer.other.maximum
+layer.newFilterLayer.creative.bloom
+layer.newFilterLayer.creative.filmLook
+layer.newFilterLayer.creative.retroDither
+layer.newFilterLayer.creative.triTone
+layer.newFilterLayer.creative.vignette
 image.adjustments.selectiveColor
 layer.newAdjustmentLayer.colorLookup
 image.adjustments.colorLookup

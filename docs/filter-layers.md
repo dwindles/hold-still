@@ -13,6 +13,8 @@ mode, layer mask, label and locks, and it can be reordered, grouped and deleted 
   Sharpen, Find Edges, …) are added at once. Each item reads as the filter's name followed by
   "Layer" (Gaussian Blur Layer…): shortcut sets name a command by its label alone, so a key a set
   gives the filter still reaches the filter.
+- The **Adjustments** panel has a button for each filter layer under its adjustment icons (Blur, Noise, Sharpen, Effects
+  and Stylize), which does what the menu item does. Grain, an adjustment layer, is listed there under Noise.
 - Double-click the layer's thumbnail, or choose Layer › Layer Content Options… (the keyboard's way
   there), to reopen its filter's dialog on the layer's parameters. OK records one history step
   (`Modify <filter> Layer`); Cancel leaves the layer as it was. The dialog's preview renders at
@@ -41,8 +43,9 @@ softens the edges of the group's layers against what lies beneath the group.
 The filters offered are those whose reach is a bounded margin around each pixel: Blur, Blur More,
 Gaussian Blur, Box Blur, Motion Blur, Surface Blur, Sharpen, Sharpen More, Sharpen Edges, Unsharp
 Mask, Smart Sharpen, Add Noise, Despeckle, Median, Dust & Scratches, Mosaic, Emboss, Find Edges,
-Solarize, High Pass, Minimum and Maximum. Filters that read the whole canvas (distortions, Radial
-Blur, Average) or other files (Displace) are not offered yet.
+Solarize, High Pass, Minimum, Maximum, and of the creative effects Bloom, Film Look, Retro Dither,
+Tri-Tone and Vignette. Filters that read the whole canvas (distortions, Radial Blur,
+Average, Glitch) or other files (Displace) are not offered yet.
 
 ## Rendering
 

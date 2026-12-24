@@ -24,7 +24,7 @@ use crate::PhotocraftMcp;
 pub use crate::server::MCP_INSTRUCTIONS as INSTRUCTIONS;
 
 /// The app's name in the connection lookup's messages.
-const APP_NAME: &str = "PhotoCraft";
+const APP_NAME: &str = photocraft_engine::brand::NAME;
 
 /// How long [`serve`]'s thread waits for a call before it looks whether the agent thread is gone.
 const POLL: Duration = Duration::from_millis(250);
@@ -51,9 +51,9 @@ impl InAppTools {
     /// The MCP session with this process's window, started (or started again on a new port) as
     /// needed.
     fn connect(&mut self) -> Result<(), String> {
-        let window = craft::control::agents::find_window(&self.config_dir, APP_NAME)?.filter(|w| w.pid == self.pid).ok_or_else(|| {
-            "PhotoCraft doesn't let agents in now: turn on AI agents for PhotoCraft (Preferences › AI Integrations) and try again".to_string()
-        })?;
+        let window = craft::control::agents::find_window(&self.config_dir, APP_NAME)?
+            .filter(|w| w.pid == self.pid)
+            .ok_or_else(|| format!("{APP_NAME} doesn't let agents in now: turn on AI agents for {APP_NAME} (Preferences › AI Integrations) and try again"))?;
         if self.session.as_ref().is_none_or(|(port, _)| *port != window.port) {
             self.session = None;
             let server = PhotocraftMcp::bridge(&format!("127.0.0.1:{}", window.port), &window.token).map_err(|e| e.to_string())?;
@@ -64,7 +64,7 @@ impl InAppTools {
                         let _ = running.waiting().await;
                     }
                 });
-                ().serve(client_end).await.map_err(|e| format!("can't reach PhotoCraft's tools: {e}"))
+                ().serve(client_end).await.map_err(|e| format!("can't reach {APP_NAME}'s tools: {e}"))
             })?;
             self.session = Some((window.port, client));
         }
@@ -74,7 +74,7 @@ impl InAppTools {
     /// The session [`Self::connect`] made, and the runtime to drive it.
     fn client(&mut self) -> Result<(&RunningService<RoleClient, ()>, &tokio::runtime::Runtime), String> {
         self.connect()?;
-        let client = self.session.as_ref().map(|(_, client)| client).ok_or_else(|| "can't reach PhotoCraft's tools".to_string())?;
+        let client = self.session.as_ref().map(|(_, client)| client).ok_or_else(|| format!("can't reach {APP_NAME}'s tools"))?;
         Ok((client, &self.runtime))
     }
 

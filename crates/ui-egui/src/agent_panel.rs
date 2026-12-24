@@ -173,7 +173,7 @@ impl AgentTools for Document<'_> {
 
 /// The open document as the agent is told about it.
 fn summary(session: &photocraft_engine::Session) -> String {
-    let Some(st) = session.active() else { return "No document is open in PhotoCraft.".into() };
+    let Some(st) = session.active() else { return photocraft_engine::brand::shown("No document is open in PhotoCraft.") };
     let doc = &st.doc;
     let mut lines = vec![format!(
         "Active document: \"{}\", {} x {} px, {} layers (document {} of {}).",

@@ -14,7 +14,6 @@ use craft::color_ui::ui::ColorPickerDialog;
 use craft::draw::ui::pattern::PatternFillDialog;
 use craft::imaging::layer_style::{EffectKind, EffectSpec};
 use craft::imaging::ui::adjust::TonePicker;
-use craft::imaging::ui::color_range::HostedColorRange;
 use craft::imaging::ui::layer_style::HostedLayerStyle;
 use craft::keymap::Mods;
 use craft::theme::Srgba;
@@ -87,7 +86,7 @@ pub(crate) fn armed(app: &PhotocraftApp) -> Option<DialogPick> {
         // ⌘/Ctrl held on a press: the Curves dialog's own point. The modifier is the pass's state, not an event.
         return (open.kind == "curves" && app.ctx().input(|i| i.modifiers.command)).then_some(DialogPick::CurvesPoint);
     }
-    if dialogs.get_by_id::<HostedColorRange>(top).is_some() {
+    if dialogs.get_by_id::<super::color_range_ui::ColorRangeWindow>(top).is_some() {
         return Some(DialogPick::ColorRange);
     }
     if let Some(style) = dialogs.get_by_id::<HostedLayerStyle>(top) {
@@ -419,7 +418,7 @@ pub(crate) fn pick_fill_foreground(app: &mut PhotocraftApp, at: [f64; 2], mods: 
 /// A press at `at` with Color Range open: samples the image under the dialog's sample tool and `mods`. `false` when
 /// the select takes no samples or the point is off the document.
 pub(crate) fn pick_color_range(app: &mut PhotocraftApp, at: [f64; 2], mods: Mods) -> bool {
-    app.framework.dialogs.get_mut::<HostedColorRange>().is_some_and(|dialog| dialog.sample_canvas(at, mods))
+    app.framework.dialogs.get_mut::<super::color_range_ui::ColorRangeWindow>().is_some_and(|dialog| dialog.sample_canvas(at, mods))
 }
 
 /// A drag step with a shadow page selected in Layer Style. `total` is the travel since the press, which the press itself
@@ -511,7 +510,7 @@ pub(crate) fn cursor(app: &PhotocraftApp, pick: DialogPick) -> Cursor {
     match pick {
         DialogPick::TonePicker(_) | DialogPick::WhiteBalance | DialogPick::Color | DialogPick::ParamDropper | DialogPick::FillForeground => pipette(None),
         DialogPick::ColorRange => {
-            let badge = app.framework.dialogs.get::<HostedColorRange>().and_then(|dialog| dialog.tool().with_mods(held(app)).badge());
+            let badge = app.framework.dialogs.get::<super::color_range_ui::ColorRangeWindow>().and_then(|dialog| dialog.tool().with_mods(held(app)).badge());
             pipette(badge)
         }
         DialogPick::CurvesPoint => pipette(None),

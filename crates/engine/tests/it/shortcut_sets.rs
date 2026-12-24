@@ -12,7 +12,10 @@ fn ks(s: &mut Session, p: Value) -> Value {
 fn a_set_saves_switches_exports_and_imports_back() {
     let mut s = Session::new();
     let r = ks(&mut s, json!({}));
-    assert_eq!((r["activeSet"].as_str(), r["modified"].as_bool(), r["defaultsName"].as_str()), (Some(""), Some(false), Some("PhotoCraft Defaults")));
+    assert_eq!(
+        (r["activeSet"].as_str(), r["modified"].as_bool(), r["defaultsName"].as_str()),
+        (Some(""), Some(false), Some(photocraft_engine::shortcut_sets::DEFAULTS_NAME))
+    );
     // Edit, then save the bindings as they end up after this call's edits.
     let r = ks(&mut s, json!({"set": {"edit.copy": "F9"}, "alternates": {"edit.copy": []}, "saveSet": "Mine"}));
     assert_eq!((r["activeSet"].as_str(), r["modified"].as_bool(), r["sets"].clone()), (Some("Mine"), Some(false), json!(["Mine"])));

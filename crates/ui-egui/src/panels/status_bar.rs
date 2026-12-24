@@ -135,8 +135,8 @@ pub fn status_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
         .and_then(|idx| crate::canvas::tools::birds_eye_view(app, idx))
         .map(|overview| overview.original().zoom)
         .or_else(|| crate::canvas::active_view(app).map(|view| view.zoom));
-    let message =
-        (!app.ui.status.is_empty()).then(|| StatusMessage::new(app.ui.status.clone()).tone(if app.ui.status_error { Tone::Warn } else { Tone::Neutral }));
+    let message = (!app.ui.status.is_empty())
+        .then(|| StatusMessage::new(photocraft_engine::brand::shown(app.ui.status.clone())).tone(if app.ui.status_error { Tone::Warn } else { Tone::Neutral }));
     let render_path = chrome_ui::render_path_label(app)
         .map(|(label, tip, command)| StatusMessage::new(label).tone(Tone::Warn).command(CommandRef::new(command)).tooltip(tip));
     let redraw = crate::background_redraw::progress(app);

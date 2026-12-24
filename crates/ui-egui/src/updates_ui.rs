@@ -223,7 +223,7 @@ fn follow_download(app: &mut PhotocraftApp) {
         Step::Ready(_) => {
             app.ui.status = tl!("The update is ready. It is installed when you close the app.").to_owned();
             let prompt = StandardPrompt::custom(tl!("The update is ready. Restart now to install it, or it is installed when you close the app.").to_owned())
-                .title("PhotoCraft")
+                .title(photocraft_engine::brand::NAME)
                 .button(PromptChoice::Proceed, tl!("Restart Now").to_owned())
                 .button(PromptChoice::Cancel, tl!("Later").to_owned())
                 .tag(RestartToUpdate);
@@ -291,7 +291,7 @@ pub fn preview_release(app: &mut PhotocraftApp, version: &str, url: &str) {
     updater.offer(craft::update::Release {
         tag: format!("v{version}"),
         version: craft::update::parse_version(version),
-        name: format!("PhotoCraft {version}"),
+        name: format!("{} {version}", photocraft_engine::brand::NAME),
         html_url: url.into(),
         ..Default::default()
     });

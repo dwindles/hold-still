@@ -38,7 +38,7 @@ use photocraft_engine::keymap_defs;
 use photocraft_engine::menu_sets::{self, MenuSet};
 use photocraft_engine::prefs::taskspaces;
 use photocraft_engine::prefs::{MENU_COLORS, MenuCustomization, Preferences};
-use photocraft_engine::shortcut_sets::{DEFAULTS_NAME, set_name};
+use photocraft_engine::shortcut_sets::{DEFAULTS_NAME, is_defaults_name, set_name};
 use serde_json::{Map, Value, json};
 use std::path::{Path, PathBuf};
 
@@ -314,7 +314,7 @@ impl MenusDraft {
     fn choose(&mut self, name: &str) {
         // The built-in entry's value is ""; a hand-edited settings file can also hold a set named
         // like the built-in one, and the built-in entry still gives the built-in menus.
-        let built_in = name.is_empty() || name.eq_ignore_ascii_case(DEFAULTS_NAME);
+        let built_in = name.is_empty() || is_defaults_name(name);
         // `set_entries` builds every saved entry out of `sets`, so a picked name that is not the
         // built-in one is one of them; anything else reads as the built-in set rather than guessing.
         let loaded = if built_in { None } else { self.sets.get(name).cloned() };

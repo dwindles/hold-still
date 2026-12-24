@@ -1,6 +1,7 @@
 use super::*;
 use craft::imaging::ui::color_range::SampleTool;
 use craft::keymap::Mods;
+use craft::ui::dialog::StackDialog as _;
 use egui::Modifiers;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
@@ -41,8 +42,8 @@ fn harness(app: Box<PhotocraftApp>) -> Harness<'static, Box<PhotocraftApp>> {
     h
 }
 
-fn hosted(app: &PhotocraftApp) -> &HostedColorRange {
-    app.framework.dialogs.get::<HostedColorRange>().expect("Color Range dialog open")
+fn hosted(app: &PhotocraftApp) -> &ColorRangeWindow {
+    app.framework.dialogs.get::<ColorRangeWindow>().expect("Color Range dialog open")
 }
 
 fn dialog_id(app: &PhotocraftApp) -> DialogId {
@@ -199,7 +200,7 @@ fn ok_applies_one_undo_step() {
     h.run_steps(4);
     set(&mut h, "select", json!("reds"));
     ok(&mut h);
-    assert!(!h.state().framework.dialogs.is_open::<HostedColorRange>(), "OK closes the dialog");
+    assert!(!h.state().framework.dialogs.is_open::<ColorRangeWindow>(), "OK closes the dialog");
     assert!(h.state().color_range.is_none(), "and drops the preview cache");
     let app = h.state();
     assert_eq!((coverage(app, 5, 5), coverage(app, 30, 5), coverage(app, 2, 22)), (1.0, 0.0, 0.0));
@@ -361,7 +362,7 @@ fn opens_and_previews_in_the_full_app_without_a_gpu() {
     h.run_steps(3);
     h.get_by_label("Color Range…").click();
     h.run_steps(6);
-    assert!(h.state().framework.dialogs.is_open::<HostedColorRange>());
+    assert!(h.state().framework.dialogs.is_open::<ColorRangeWindow>());
     assert!(h.query_by_label("Color Range preview").is_some());
     let p = h.state().color_range.as_ref().expect("the preview is cached");
     assert!(p.mask.is_some() && p.error.is_none(), "the selection preview is drawn: {:?}", p.error);
@@ -389,4 +390,78 @@ fn a_preview_failure_is_shown_not_silent() {
     assert!(app.color_range.as_ref().unwrap().error.is_some(), "the failure is recorded");
     refresh(&mut app, &json!({"select": "reds"}));
     assert!(app.color_range.as_ref().unwrap().error.is_none(), "and cleared once the preview works again");
+}
+
+/// [`app_with_doc`] with a hidden green layer over its left half.
+fn app_with_layers() -> (Box<PhotocraftApp>, u64) {
+    let mut app = app_with_doc();
+    let id = app.session.execute("layer.new.layer", json!({"name": "Leaves"})).unwrap()["layer"].as_u64().unwrap();
+    app.session.execute("select.rect", json!({"x": 0, "y": 0, "width": 20, "height": 30})).unwrap();
+    app.session.execute("edit.fill", json!({"color": "#00ff00"})).unwrap();
+    app.session.execute("select.deselect", json!({})).unwrap();
+    app.session.execute("layer.hideLayers", json!({})).unwrap();
+    app.session.execute("layer.newAdjustmentLayer.invert", json!({})).unwrap();
+    (app, id)
+}
+
+/// Picking a layer in the window's Layer list changes what the preview, the Image view and OK judge.
+#[test]
+fn the_layer_list_picks_the_layer_the_colors_come_from() {
+    let (mut app, id) = app_with_layers();
+    open(&mut app).unwrap();
+    let mut h = harness(app);
+    set(&mut h, "select", json!("greens"));
+    let picture = |h: &Harness<'static, Box<PhotocraftApp>>| h.state().color_range.as_ref().unwrap().image.clone().unwrap().image.pixels.clone();
+    let whole = picture(&h);
+    let names: Vec<_> = hosted(h.state()).json_fields().unwrap()["layers"].as_array().unwrap().iter().map(|l| l["name"].clone()).collect();
+    assert_eq!(names, ["Leaves", "Background"], "topmost first, without the adjustment layer");
+
+    h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Layer").click();
+    h.run_steps(4);
+    h.get_by_label("Leaves").click();
+    h.run_steps(4);
+    assert_eq!(hosted(h.state()).choice().layer, Some(LayerId(id)));
+    assert_ne!(picture(&h), whole, "the Image view shows the layer alone");
+    let mask = h.state().color_range.as_ref().unwrap().mask.clone().unwrap();
+    assert_eq!((mask.image.pixels[5 * 40 + 5], mask.image.pixels[5 * 40 + 25]), (Color32::WHITE, Color32::BLACK), "the preview");
+    ok(&mut h);
+    assert_eq!((coverage(h.state(), 5, 5), coverage(h.state(), 25, 5)), (1.0, 0.0), "OK");
+}
+
+/// Every select previews on the chosen layer what OK selects there, and a layer that isn't offered is refused.
+#[test]
+fn a_chosen_layer_previews_what_ok_selects() {
+    let (mut app, id) = app_with_layers();
+    let doc = app.session.active().unwrap().doc.clone();
+    for select in ["sampledColors", "greens", "midtones", "outOfGamut"] {
+        let p = json!({"select": select, "points": [[5, 5]], "layer": id});
+        let preview = proxy_mask(&app, &doc, 1, &p).unwrap();
+        app.run(COMMAND, p).unwrap();
+        for (x, y) in [(5, 5), (25, 5), (5, 25), (25, 25)] {
+            assert!((coverage(&app, x, y) - preview[(y * 40 + x) as usize]).abs() < 0.01, "{select} at {x}, {y}");
+        }
+        app.session.execute("select.deselect", json!({})).unwrap();
+    }
+    open(&mut app).unwrap();
+    let ctx = app.ctx().clone();
+    let window = dialog_id(&app);
+    let adjustment = doc.layers.last().unwrap().id.0;
+    assert!(app.framework.dialogs.set_json_field(&ctx, window, "layer", json!(adjustment)).is_err());
+    set_field(&mut app, "layer", json!(id));
+    set_field(&mut app, "layer", Value::Null);
+    assert_eq!(hosted(&app).choice().layer, None);
+}
+
+/// The Layer row sits over the framework's body and leaves the options beside the picture their whole width.
+#[test]
+fn the_layer_row_leaves_the_options_their_width() {
+    let mut app = app_with_doc();
+    let ctx = app.ctx().clone();
+    crate::menus::invoke(&mut app, &ctx, "select.colorRange", json!({})).unwrap();
+    let mut h = harness(app);
+    h.run_steps(3);
+    let menu = |name: &str| h.get_by_role_and_label(egui::accesskit::Role::ComboBox, name).rect();
+    let (layer, select, preview) = (menu("Layer"), menu("Select"), menu("Selection Preview"));
+    assert!(layer.bottom() <= select.top(), "{layer:?} over {select:?}");
+    assert!(preview.width() > select.width() / 2.0, "{preview:?} beside the picture, {select:?} above it");
 }

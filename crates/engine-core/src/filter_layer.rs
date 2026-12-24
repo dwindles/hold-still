@@ -52,6 +52,11 @@ pub const FILTERS: &[&str] = &[
     "filter.other.highPass",
     "filter.other.minimum",
     "filter.other.maximum",
+    "filter.creative.bloom",
+    "filter.creative.filmLook",
+    "filter.creative.retroDither",
+    "filter.creative.triTone",
+    "filter.creative.vignette",
 ];
 
 /// Whether a filter layer can hold `command`.
@@ -107,6 +112,7 @@ fn menu_of(command: &str) -> &'static [&'static str] {
         Some("pixelate") => &["Layer", "New Filter Layer", "Pixelate"],
         Some("stylize") => &["Layer", "New Filter Layer", "Stylize"],
         Some("other") => &["Layer", "New Filter Layer", "Other"],
+        Some("creative") => &["Layer", "New Filter Layer", "Creative"],
         _ => &["Layer", "New Filter Layer"],
     }
 }
@@ -127,7 +133,8 @@ fn has_filter_layer(s: &Session) -> std::result::Result<(), String> {
 /// The command specs: one New Filter Layer command per offered filter, taking that filter's
 /// parameters, and Set Filter Layer.
 pub fn specs() -> Vec<CommandSpec> {
-    let filters = crate::filters::specs();
+    let mut filters = crate::filters::specs();
+    filters.extend(crate::creative_cmds::specs());
     let mut v: Vec<CommandSpec> = FILTERS
         .iter()
         .filter_map(|&command| filters.iter().find(|f| f.id == command))

@@ -64,7 +64,7 @@ pub fn app_id() -> &'static str {
 pub const fn name_for(identity: LaunchIdentity) -> &'static str {
     match identity {
         LaunchIdentity::Stable => photocraft_engine::brand::NAME,
-        LaunchIdentity::NightlyV1 => "PhotoCraft Nightly",
+        LaunchIdentity::NightlyV1 => "Hold Still Nightly",
     }
 }
 

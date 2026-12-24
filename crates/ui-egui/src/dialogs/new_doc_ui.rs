@@ -183,7 +183,7 @@ pub(crate) fn profiles(app: &PhotocraftApp) -> Vec<ColorProfiles> {
             let space = photocraft_engine::color_cmds::mode_space(*mode);
             let mut others: Vec<String> = craft::cms::Builtin::ALL.iter().filter(|b| b.profile().color_space == space).map(|b| b.id().to_string()).collect();
             others.extend(installed.iter().filter(|i| i.is_destination() && i.color_space == space).map(|i| i.path.clone()));
-            ColorProfiles::new(*dialog_mode, app.session.color().working(*mode).description.clone(), others)
+            ColorProfiles::new(*dialog_mode, photocraft_engine::brand::shown_profile(&app.session.color().working(*mode).description), others)
         })
         .collect()
 }

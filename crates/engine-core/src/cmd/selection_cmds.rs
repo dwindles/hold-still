@@ -58,8 +58,44 @@ fn scope_color_range(mask: &mut [f32], doc: &Document, area: Rect, m: SelectionM
     }
 }
 
+/// `doc` with nothing but the layer `id` in it, as Color Range's `layer` judges it: shown, unclipped and at full
+/// strength, with its own masks and effects. `None` when the layer isn't there or has no pixels of its own (an
+/// adjustment or filter layer).
+pub fn layer_alone(doc: &Document, id: photocraft_doc::LayerId) -> Option<Document> {
+    let mut layer = doc.layer(id).filter(|l| has_own_pixels(l))?.clone();
+    layer.visible = true;
+    layer.clipped = false;
+    layer.opacity = 1.0;
+    layer.fill_opacity = 1.0;
+    layer.blend = photocraft_doc::BlendMode::Normal;
+    let mut alone = doc.clone();
+    alone.layers = vec![layer].into();
+    Some(alone)
+}
+
+/// Whether Color Range can pick colours from `layer` alone.
+pub fn has_own_pixels(layer: &photocraft_doc::Layer) -> bool {
+    !matches!(layer.content, photocraft_doc::LayerContent::Adjustment(_) | photocraft_doc::LayerContent::Filter(_))
+}
+
+/// The document of the one layer Color Range's `layer` names; `None` without that param.
+fn color_range_layer(s: &Session, p: &Value) -> Result<Option<Document>> {
+    let Some(id) = crate::commands::explicit_layer(s, p)? else { return Ok(None) };
+    let doc = &s.active().ok_or(EngineError::NoDocument)?.doc;
+    let layer = doc.layer(id).ok_or(EngineError::NoLayer(id))?;
+    layer_alone(doc, id).map(Some).ok_or_else(|| EngineError::BadParams {
+        cmd: "select.colorRange".into(),
+        msg: format!("`layer` is {} {} layer, which has no colours of its own to pick from", layer.content.article(), layer.content.kind_name()),
+    })
+}
+
 /// RGBA pixels the tools sample: the composite, or the active layer.
 fn sample_pixels(s: &Session, all_layers: bool, window: Option<Rect>) -> Result<(Rect, Vec<[f32; 4]>)> {
+    sample_pixels_from(s, None, all_layers, window)
+}
+
+/// [`sample_pixels`], or the pixels of `alone` when given ([`layer_alone`]).
+fn sample_pixels_from(s: &Session, alone: Option<&Document>, all_layers: bool, window: Option<Rect>) -> Result<(Rect, Vec<[f32; 4]>)> {
     let d = s.active().ok_or(EngineError::NoDocument)?;
     let area = window.map_or(d.doc.bounds(), |r| r.intersect(&d.doc.bounds()));
     // Match the decoders' raster budget before either the layer or composite path allocates.
@@ -72,7 +108,7 @@ fn sample_pixels(s: &Session, all_layers: bool, window: Option<Rect>) -> Result<
         return Ok((area, Vec::new()));
     }
     let layer = d.active_layer.and_then(|id| d.doc.layer(id)).and_then(|l| l.surface());
-    match (all_layers, layer) {
+    match (all_layers || alone.is_some(), layer) {
         (false, Some(surf)) => {
             let len = usize::try_from(len).map_err(|_| EngineError::Other("the canvas is too large to sample for a selection".into()))?;
             let mut px = crate::allocation::filled(len, [0.0f32; 4], "sampling pixels for a selection")?;
@@ -82,7 +118,7 @@ fn sample_pixels(s: &Session, all_layers: bool, window: Option<Rect>) -> Result<
         _ => {
             // The composite allocates inside compose; report a failure at its boundary.
             crate::allocation::checkpoint("sampling pixels for a selection")?;
-            Ok((area, photocraft_compose::render(&d.doc, area).into_px()))
+            Ok((area, photocraft_compose::render(alone.unwrap_or(&d.doc), area).into_px()))
         }
     }
 }
@@ -411,6 +447,7 @@ impl ColorRangeSamples {
     pub fn new(s: &Session, p: &Value) -> Result<Self> {
         let doc = &s.active().ok_or(EngineError::NoDocument)?.doc;
         let area = doc.bounds();
+        let alone = color_range_layer(s, p)?;
         let bad = |msg: String| EngineError::BadParams { cmd: "select.colorRange".into(), msg };
         let sample = |key: &str| -> Result<Vec<sel::RangeSample>> {
             let Some(pts) = p.get(key) else { return Ok(Vec::new()) };
@@ -429,7 +466,7 @@ impl ColorRangeSamples {
                     return Err(bad(format!("point [{x}, {y}] in `{key}` is outside the canvas")));
                 }
                 let r = Rect::from_xywh(x, y, 1, 1);
-                let pixel = if !b(p, "sampleAllLayers", true) {
+                let pixel = if alone.is_none() && !b(p, "sampleAllLayers", true) {
                     s.active().and_then(|d| d.active_layer.and_then(|id| d.doc.layer(id))).and_then(|l| l.surface()).map(|surf| {
                         let mut px = [[0.0; 4]];
                         surf.read_rgba_into(r, &mut px);
@@ -440,7 +477,7 @@ impl ColorRangeSamples {
                 };
                 let px = match pixel {
                     Some(px) => px,
-                    None => photocraft_compose::render(doc, r).px.first().copied().unwrap_or([0.0; 4]),
+                    None => photocraft_compose::render(alone.as_ref().unwrap_or(doc), r).px.first().copied().unwrap_or([0.0; 4]),
                 };
                 samples.push(sel::RangeSample { color: [px[0], px[1], px[2]], at: Some(((x - area.x0) as f32, (y - area.y0) as f32)) });
             }
@@ -564,9 +601,10 @@ fn color_range(s: &mut Session, p: &Value) -> Result<Value> {
         return Err(bad("detectFaces: face detection isn't available yet; select without it".into()));
     }
     let area = color_range_area(&s.active().ok_or(EngineError::NoDocument)?.doc, selection_mode);
+    let alone = color_range_layer(s, p)?;
     let (area, mut mask) = match preset {
         "sampledColors" => {
-            let (area, px) = sample_pixels(s, b(p, "sampleAllLayers", true), Some(area))?;
+            let (area, px) = sample_pixels_from(s, alone.as_ref(), b(p, "sampleAllLayers", true), Some(area))?;
             let w = area.width() as usize;
             // The dialog's eyedroppers: colours picked on the image, at their positions.
             // Like Photoshop's, they may sample anywhere on the canvas: an active selection only
@@ -584,11 +622,11 @@ fn color_range(s: &mut Session, p: &Value) -> Result<Value> {
                 "blues" => 240.0,
                 _ => 300.0,
             };
-            let (area, px) = sample_pixels(s, b(p, "sampleAllLayers", true), Some(area))?;
+            let (area, px) = sample_pixels_from(s, alone.as_ref(), b(p, "sampleAllLayers", true), Some(area))?;
             (area, sel::hue_range(&px, center))
         }
         "skinTones" => {
-            let (area, px) = sample_pixels(s, b(p, "sampleAllLayers", true), Some(area))?;
+            let (area, px) = sample_pixels_from(s, alone.as_ref(), b(p, "sampleAllLayers", true), Some(area))?;
             (area, sel::skin_tones(&px, fuzz(40.0).min(200.0)))
         }
         "highlights" | "midtones" | "shadows" => {
@@ -611,7 +649,7 @@ fn color_range(s: &mut Session, p: &Value) -> Result<Value> {
                     .filter(|(l, h)| l <= h)
                     .ok_or_else(|| bad(format!("tonalRange: want [low, high] levels 0..255 (got {v})")))?,
             };
-            let (area, px) = sample_pixels(s, b(p, "sampleAllLayers", true), Some(area))?;
+            let (area, px) = sample_pixels_from(s, alone.as_ref(), b(p, "sampleAllLayers", true), Some(area))?;
             (area, sel::tone_range(&px, lo, hi, fuzz(20.0).min(100.0) / 100.0 * 255.0))
         }
         "outOfGamut" => {
@@ -620,7 +658,7 @@ fn color_range(s: &mut Session, p: &Value) -> Result<Value> {
             // (#14224), so the selection marks the same pixels the warning marks.
             let d = s.active().ok_or(EngineError::NoDocument)?;
             let pv = s.color().proof(d.doc.id);
-            let (m, _) = s.color().gamut_mask(&d.doc, &pv.setup, pv.gamut_threshold)?;
+            let (m, _) = s.color().gamut_mask(alone.as_ref().unwrap_or(&d.doc), &pv.setup, pv.gamut_threshold)?;
             (d.doc.bounds(), m.iter().map(|v| f32::from(*v) / 255.0).collect())
         }
         other => {
@@ -1028,7 +1066,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "select.colorRange",
             "Color Range…",
             ["Select"],
-            r##"{"select":"sampledColors|reds|yellows|greens|cyans|blues|magentas|highlights|midtones|shadows|skinTones|outOfGamut"="sampledColors","color":"#rrggbb"=foreground,"colors":["#rrggbb",…]?,"points":[[x,y],…]? (eyedropper samples),"subtractPoints":[[x,y],…]? (minus eyedropper),"order":["+"|"-",…]? (click order of points and subtractPoints; default all points first),"fuzziness":0..200=40 (tones: 0..100 %=20),"detectFaces":bool=false (not available yet: refused),"localized":bool=false,"range":0..100=100 (% of the longer side),"tonalRange":level|[lo,hi] (shadows 65, highlights 190, midtones [105,150]),"invert":bool=false,"sampleAllLayers":bool=true,"mode":"replace|add|subtract|intersect"="replace"}"##,
+            r##"{"select":"sampledColors|reds|yellows|greens|cyans|blues|magentas|highlights|midtones|shadows|skinTones|outOfGamut"="sampledColors","color":"#rrggbb"=foreground,"colors":["#rrggbb",…]?,"points":[[x,y],…]? (eyedropper samples),"subtractPoints":[[x,y],…]? (minus eyedropper),"order":["+"|"-",…]? (click order of points and subtractPoints; default all points first),"fuzziness":0..200=40 (tones: 0..100 %=20),"detectFaces":bool=false (not available yet: refused),"localized":bool=false,"range":0..100=100 (% of the longer side),"tonalRange":level|[lo,hi] (shadows 65, highlights 190, midtones [105,150]),"invert":bool=false,"sampleAllLayers":bool=true,"layer":id? (judge this layer alone, even a hidden one; default all visible layers),"mode":"replace|add|subtract|intersect"="replace"}"##,
             has_doc,
             color_range
         ),

@@ -828,10 +828,16 @@ const TOOLS_OPTIONS: [(&str, &str); 15] = [
     ("zoomClickedPointToCenter", "Zoom Clicked Point to Center"),
 ];
 
+/// A row's English hover text for its rule. The framework translates it as it is; one that names the app goes through
+/// this app's translations here, which put the app's own name in.
+fn help_text(text: &'static str) -> String {
+    if text.contains(photocraft_engine::brand::UPSTREAM_NAME) { tl!(text).to_owned() } else { text.to_owned() }
+}
+
 /// Gives each rule-drawn Performance row its [`PERFORMANCE_HELP`] tip.
 fn performance_help(rules: &mut BTreeMap<String, SettingRule>) {
     for (key, text) in PERFORMANCE_HELP {
-        tweak(rules, &format!("performance.{key}"), |r| r.help(text));
+        tweak(rules, &format!("performance.{key}"), |r| r.help(help_text(text)));
     }
 }
 
@@ -897,7 +903,7 @@ const WORKSPACE_HELP: [(&str, &str); 6] = [
 fn page_tooltips(rules: &mut BTreeMap<String, SettingRule>) {
     for (section, rows) in [("tools", TOOLS_HELP.as_slice()), ("workspace", WORKSPACE_HELP.as_slice()), ("interface", INTERFACE_HELP.as_slice())] {
         for (key, text) in rows {
-            tweak(rules, &format!("{section}.{key}"), |r| r.help(*text));
+            tweak(rules, &format!("{section}.{key}"), |r| r.help(help_text(text)));
         }
     }
 }

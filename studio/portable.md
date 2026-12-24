@@ -23,6 +23,8 @@ The app isn't code-signed, so on another PC Windows may say "unknown publisher" 
 | File › Export › Social Sizes | Saves one picture in up to 11 sizes for posts, stories, banners and thumbnails, with an optional file size limit |
 | File › Export › Sprite Sheet | Packs your layers into one game sprite sheet, plus a JSON file listing the frames |
 | Image › Sprites | Makes a sheet from your layers as a new picture, or cuts a sheet back into layers |
+| Window › Adjustments | Blur, Noise, Sharpen, Effects and Stylize buttons under the icons. Each adds a layer you can change, mask, hide or delete later |
+| Select › Color Range | Layer: pick colors from one layer instead of the whole picture |
 | Edit › Preferences › Interface | UI Color and Accent Color: pick from 12 colors or use your own. Theme Default puts the original back |
 
 The AI tools run on your PC. They work offline and no picture is sent anywhere.

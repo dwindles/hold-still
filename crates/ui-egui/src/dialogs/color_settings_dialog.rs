@@ -75,7 +75,7 @@ fn policy_options(convert_caption: &'static str) -> Vec<(String, Label)> {
 /// [`installed_profile_choices`]; a path that is gone shows as it is, so the row keeps the value.
 fn profile_label(id: &str) -> Label {
     match craft::cms::Builtin::from_id(id) {
-        Some(builtin) => Label::from(builtin.description()),
+        Some(builtin) => Label::from(photocraft_engine::brand::shown_profile(builtin.description())),
         None => Label::from(id.to_owned()),
     }
 }

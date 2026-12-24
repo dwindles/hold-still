@@ -33,9 +33,29 @@ pub fn renamed(text: &str) -> Option<String> {
     text.contains(UPSTREAM_NAME).then(|| text.replace(UPSTREAM_NAME, NAME))
 }
 
+/// `text` as it is shown: with this app's name in place of the upstream one.
+pub fn shown(text: impl Into<String>) -> String {
+    let text = text.into();
+    renamed(&text).unwrap_or(text)
+}
+
+/// The name of a colour profile as it is shown: the built-in profiles end with the upstream name in brackets, which
+/// becomes this app's. Any other profile keeps the name its file gives it. Only for display: the name stored in a
+/// document's profile stays.
+pub fn shown_profile(name: &str) -> String {
+    name.replace(&format!("{UPSTREAM_NAME})"), &format!("{NAME})")).replace("PhotoCraft Coated CMYK (synthetic", "Hold Still Coated CMYK (synthetic")
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{NAME, renamed};
+    use super::{NAME, renamed, shown_profile};
+
+    #[test]
+    fn a_built_in_profile_shows_this_apps_name_and_a_file_keeps_its_own() {
+        let builtin = craft_cms::Builtin::ALL.iter().map(|profile| shown_profile(profile.description()));
+        assert!(builtin.into_iter().all(|name| !name.contains(super::UPSTREAM_NAME)));
+        assert_eq!(shown_profile("PhotoCraft Studio CMYK"), "PhotoCraft Studio CMYK");
+    }
 
     #[test]
     fn a_sentence_naming_the_app_keeps_its_punctuation() {

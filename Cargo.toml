@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = ["crates/*", "apps/*", "xtask"]
+exclude = ["vendor"]
 default-members = ["crates/*", "apps/photocraft", "apps/photocraft-cli", "xtask"]
 
 [workspace.package]
@@ -369,6 +370,11 @@ opt-level = "z"
 opt-level = 3
 
 # Keep the complete egui family and native event bridge on reviewed fork commits.
+
+# The Preferences window names this app from craft-theme's list of apps, which nothing else can set, so the
+# workspace uses its own copy of that crate with this app's name in the list (vendor/craft-theme/README.md).
+[patch."https://github.com/storytold/craft-libs"]
+craft-theme = { path = "vendor/craft-theme" }
 
 [patch.crates-io]
 krilla = { git = "https://github.com/storytold/craft-libs", rev = "38719a0d79162411776ddf5944e1c278b57c1863" }

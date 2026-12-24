@@ -439,3 +439,36 @@ fn a_filter_layer_moved_into_a_clipping_group_keeps_the_layers_above_it() {
     assert!(!doc.layer(over).unwrap().clipped, "the layer above the filter does not clip to it");
     assert!(doc.layer(clip).unwrap().clipped && at(edge) < at(clip) && at(clip) < at(id), "the clipping group keeps its base: {order:?}");
 }
+
+/// The creative effects are placed by the canvas, not by the tile: small tiles show what one tile does, and each effect
+/// changes the picture.
+#[test]
+fn creative_filter_layers_render_the_same_in_small_tiles() {
+    install_renderer();
+    let effects = [
+        ("bloom", json!({"radius": 3, "threshold": 10, "intensity": 200})),
+        ("filmLook", json!({"glowRadius": 2, "seed": 7})),
+        ("retroDither", json!({"pixelSize": 5})),
+        ("triTone", json!({})),
+        ("vignette", json!({"amount": 80, "size": 10})),
+    ];
+    for (effect, params) in effects {
+        let layers = |with: bool| {
+            let params = params.clone();
+            move |d: &Document| {
+                let mut all = vec![solid(d, "Gray", Rect::new(0, 0, W, H), [0.4; 3]), solid(d, "Light", Rect::new(20, 8, 41, 30), [0.9, 0.8, 0.6])];
+                if with {
+                    all.push(Layer::new(effect, LayerContent::Filter(FilterLayer { command: format!("filter.creative.{effect}"), params })));
+                }
+                all
+            }
+        };
+        let d = doc(SampleType::U8, W, layers(true));
+        let whole = render_tiled(&d, d.bounds(), 4096);
+        assert!(max_diff(&whole, &composite(&doc(SampleType::U8, W, layers(false)))) > 0.02, "{effect} changes the picture");
+        for tile in [7, 16] {
+            let diff = max_diff(&render_tiled(&d, d.bounds(), tile), &whole);
+            assert!(diff < 1e-4, "{effect}, {tile} px tiles: {diff}");
+        }
+    }
+}

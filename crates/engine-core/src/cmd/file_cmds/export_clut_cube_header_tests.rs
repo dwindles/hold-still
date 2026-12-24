@@ -34,7 +34,7 @@ fn header_follows_the_reference_comment_layout() {
     assert_eq!(
         head,
         [
-            "#Created by: PhotoCraft",
+            "#Created by: Hold Still",
             "TITLE \"My Look\"",
             "",
             "#LUT size",

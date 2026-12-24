@@ -356,6 +356,11 @@ pub static CATALOG: &[(&[&str], &str, Option<&str>, &str)] = &[
     (&["Layer", "New Filter Layer", "Other"], "High Pass Layer…", None, "layer.newFilterLayer.other.highPass"),
     (&["Layer", "New Filter Layer", "Other"], "Minimum Layer…", None, "layer.newFilterLayer.other.minimum"),
     (&["Layer", "New Filter Layer", "Other"], "Maximum Layer…", None, "layer.newFilterLayer.other.maximum"),
+    (&["Layer", "New Filter Layer", "Creative"], "Bloom Layer…", None, "layer.newFilterLayer.creative.bloom"),
+    (&["Layer", "New Filter Layer", "Creative"], "Film Look Layer…", None, "layer.newFilterLayer.creative.filmLook"),
+    (&["Layer", "New Filter Layer", "Creative"], "Retro Dither Layer…", None, "layer.newFilterLayer.creative.retroDither"),
+    (&["Layer", "New Filter Layer", "Creative"], "Tri-Tone Layer…", None, "layer.newFilterLayer.creative.triTone"),
+    (&["Layer", "New Filter Layer", "Creative"], "Vignette Layer…", None, "layer.newFilterLayer.creative.vignette"),
     // The reference application's Harmonize (#19634), named in our own words (standards/naming.md).
     (&["Layer"], "AI Blend into Scene", None, "layer.blendIntoScene"),
     (&["Layer"], "Layer Content Options…", None, "layer.layerContentOptions"),
