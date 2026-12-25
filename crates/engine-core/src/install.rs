@@ -37,6 +37,8 @@ const TABLES: &[Table] = &[
     ("filter_layer", crate::filter_layer::specs),
     ("color_to_alpha_cmds", crate::color_to_alpha_cmds::specs),
     ("creative_cmds", crate::creative_cmds::specs),
+    ("parametric_cmds", crate::parametric_cmds::specs),
+    ("scene_cmds", crate::scene_cmds::specs),
     ("looks_cmds", crate::looks_cmds::specs),
     ("social_cmds", crate::social_cmds::specs),
     ("before_after_cmds", crate::before_after_cmds::specs),

@@ -86,10 +86,10 @@ fn bleed(px: &mut [[f32; 4]], w: usize) {
     }
 }
 
-/// `picture` (its canvas `size`) at `scale` (2 or 4) times its size, with `detail` of what the model draws in.
+/// `picture` (its canvas `size`) at `scale` (1, 2 or 4) times its size, with `detail` of what the model draws in.
 fn enlarged(picture: &Surface, size: (u32, u32), scale: usize, detail: f32, ctx: &JobCtx) -> Result<Surface> {
     let canvas = Rect::new(0, 0, size.0 as i32, size.1 as i32);
-    let mut out = resize_surface_in_canvas(picture, scale as f64, scale as f64, Resample::BicubicAutomatic, canvas);
+    let mut out = if scale == 1 { picture.clone() } else { resize_surface_in_canvas(picture, scale as f64, scale as f64, Resample::BicubicAutomatic, canvas) };
     let tiles: Vec<Rect> = (0..canvas.y1)
         .step_by(TILE as usize)
         .flat_map(|y| (0..canvas.x1).step_by(TILE as usize).map(move |x| Rect::new(x, y, x + TILE, y + TILE).intersect(&canvas)))
@@ -97,7 +97,7 @@ fn enlarged(picture: &Surface, size: (u32, u32), scale: usize, detail: f32, ctx:
     let skip = ENLARGE / scale;
     for (done, tile) in tiles.iter().enumerate() {
         ctx.check()?;
-        ctx.progress(0.05 + 0.95 * done as f32 / tiles.len() as f32, "Enlarging");
+        ctx.progress(0.05 + 0.95 * done as f32 / tiles.len() as f32, if scale == 1 { "Denoising" } else { "Enlarging" });
         let around = tile.inflate(ENLARGE_MARGIN as i32).intersect(&canvas);
         let (w, h) = (around.width() as usize, around.height() as usize);
         let mut px = vec![[0.0f32; 4]; w * h];
@@ -128,6 +128,11 @@ fn enlarged(picture: &Surface, size: (u32, u32), scale: usize, detail: f32, ctx:
         out.write_region(to, result.as_flattened());
     }
     Ok(out)
+}
+
+/// `picture` at its own size with the noise and JPEG blocks taken out: enlarged, then averaged back down.
+pub(crate) fn denoised(picture: &Surface, size: (u32, u32), strength: f32, ctx: &JobCtx) -> Result<Surface> {
+    enlarged(picture, size, 1, strength, ctx)
 }
 
 fn enlarge_enabled(s: &Session) -> std::result::Result<(), String> {

@@ -123,6 +123,11 @@ fn range_unit(command: &str, p: Param) -> Param {
 /// their preview drew a quarter-size tree and a quarter of the perspective (#2063).
 fn is_pixel_param_of(command: &str, key: &str) -> bool {
     is_pixel_param(key)
+        // Sized by the picture (thousandths of its shorter side), so a reduced preview matches as it is.
+        && !command.starts_with("filter.parametric.")
+        && !command.starts_with("filter.photo.")
+        // Its width is a share of the layer.
+        && command != "layer.blendTransition"
         && !matches!(
             (command, key),
             ("filter.render.tree" | "filter.render.pictureFrame", "size")
@@ -182,6 +187,8 @@ const FULL_RESOLUTION_PREVIEW: &[&str] = &[
     "filter.creative.tubeScreen",
     "filter.creative.vignette",
     "filter.game.normalMap",
+    // Its mask is smoothed and feathered by lengths in document pixels.
+    "layer.refineCutout",
 ];
 
 /// Whether `command` with `params` previews at full resolution: [`FULL_RESOLUTION_PREVIEW`], every
@@ -291,6 +298,9 @@ pub const PREVIEWED: &[&str] = &[
     "image.mode.duotone",
     "layer.matting.defringe",
     "layer.matting.colorDecontaminate",
+    "layer.blendIntoScene",
+    "layer.refineCutout",
+    "layer.blendTransition",
     "layer.layerStyle.scaleEffects",
     "type.warpText",
     // The preview shows the image through the chosen profile, as Photoshop's Preview does.
@@ -353,6 +363,8 @@ pub fn has_dialog(command: &str) -> bool {
                 | super::before_after_ui::COMMAND
                 | "file.export.spriteSheet"
                 | "image.aiEnlarge"
+                | "image.aiDenoise"
+                | "layer.cleanUpLayers"
                 | "image.sprites.sheetFromLayers"
                 | "image.sprites.sliceSheet"
                 // Rotate Canvas has no preview, as in the reference application (#14462).

@@ -1,6 +1,6 @@
-//! #19634: Layer › AI Blend into Scene (the reference application's Harmonize) is live exactly by
-//! the measured rule, sits in the Layer menu and the layer-row menu where the reference has it, and
-//! with no AI service set up says so and leaves the document as it was.
+//! #19634: Layer › Harmonize into Scene (the reference application's Harmonize) is live exactly by
+//! the measured rule (in RGB documents), sits in the Layer menu and the layer-row menu where the reference has it, and
+//! opens its settings.
 //!
 //! The reference was measured on an 800x600 canvas; these documents are a tenth of that, with every
 //! layer size and position scaled the same way.
@@ -152,8 +152,8 @@ fn two_selected_layers_or_none_are_greyed() {
 }
 
 #[test]
-fn rgb_cmyk_and_lab_at_8_and_16_bits_are_live_32_bit_and_grayscale_are_greyed() {
-    for (mode, depth, want) in [("rgb", 8, true), ("rgb", 16, true), ("cmyk", 8, true), ("lab", 8, true), ("rgb", 32, false), ("grayscale", 8, false)] {
+fn rgb_at_8_and_16_bits_is_live_other_modes_and_32_bits_are_greyed() {
+    for (mode, depth, want) in [("rgb", 8, true), ("rgb", 16, true), ("cmyk", 8, false), ("lab", 8, false), ("rgb", 32, false), ("grayscale", 8, false)] {
         let (app, _) = small(mode, depth);
         assert_eq!(live(&app), want, "{mode} {depth}-bit");
     }
@@ -165,7 +165,7 @@ fn the_entry_sits_in_the_layer_menu_before_layer_content_options_and_after_blend
     let at = layer_menu.iter().position(|id| *id == ID).expect("listed in the Layer menu");
     assert_eq!(layer_menu.get(at + 1), Some(&"layer.layerContentOptions"), "{layer_menu:?}");
     let item = crate::menu_catalog::CATALOG.iter().find(|m| m.3 == ID).unwrap();
-    assert!(item.2.is_none() && !item.1.ends_with('…'), "no shortcut, no ellipsis: {item:?}");
+    assert!(item.2.is_none() && item.1.ends_with('…'), "no shortcut, and it has settings: {item:?}");
 
     let (app, layer) = small("rgb", 8);
     let st = app.session.active().unwrap();
@@ -209,27 +209,20 @@ fn the_panel_and_row_menus_offer_it_for_one_pixel_layer_or_smart_object_only() {
     assert!(!panel_menu_offers(&app) && !row_menu_offers(&app, false), "an adjustment layer");
 }
 
-/// Without a provider for the blend the command fails, says why in the status bar, and the
-/// document keeps its history, layers and active layer.
+/// The menu command opens the settings and changes nothing before they are accepted; run with settings it adds the
+/// matched layer and its shadow above the hidden original.
 #[test]
-fn with_no_ai_service_set_up_the_command_says_so_and_leaves_the_document_unchanged() {
+fn it_asks_for_its_settings_and_adds_the_result_above_the_layer() {
     let (mut app, layer) = small("rgb", 8);
-    assert!(live(&app));
-    let before = app.session.active().unwrap();
-    let (history, layers, pixels) = (before.history.past_len(), before.doc.layers.len(), before.doc.layer(layer).unwrap().surface().unwrap().content_bounds());
+    let layers = |app: &PhotocraftApp| app.session.active().unwrap().doc.layers.len();
+    let before = layers(&app);
     let ctx = app.ctx().clone();
-    let result: Result<Value, String> = crate::menus::invoke(&mut app, &ctx, ID, json!({}));
-    let error = result.expect_err("no success without an AI service");
-    assert!(error.contains("no AI service"), "{error}");
-    assert!(app.ui.status_error && app.ui.status.contains("no AI service"), "the status bar says why: {}", app.ui.status);
-    let after = app.session.active().unwrap();
-    assert_eq!(after.history.past_len(), history, "no history state");
-    assert_eq!(after.doc.layers.len(), layers, "no layer added or removed");
-    assert_eq!(after.active_layer, Some(layer), "the same active layer");
-    assert_eq!(after.doc.layer(layer).unwrap().surface().unwrap().content_bounds(), pixels, "the layer's pixels stay");
-    // The automation path reports the same failure.
-    let automation = app.session.execute(ID, json!({})).expect_err("the engine refuses too");
-    assert!(automation.to_string().contains("no AI service"), "{automation}");
+    crate::menus::invoke(&mut app, &ctx, ID, Value::Null).unwrap();
+    assert_eq!(layers(&app), before);
+    app.run(ID, json!({"shadow": 60})).unwrap();
+    assert_eq!(layers(&app), before + 2);
+    assert!(!app.session.active().unwrap().doc.layer(layer).unwrap().visible);
+    assert_ne!(active(&app), layer);
 }
 
 /// A layer whose pixels were all erased is empty even where the eraser kept their colour at zero
@@ -251,22 +244,15 @@ fn clear_pixels_count_as_empty_whatever_colour_they_keep() {
     assert!(live(&app), "a full layer erased down to a small box");
 }
 
-/// Refusing for want of an AI service leaves a floating selection floating, with no History step.
+/// A piece of the layer that floats is put down before the layer is matched, so nothing of it is lost.
 #[test]
-fn with_no_ai_service_set_up_a_floating_selection_stays_floating() {
+fn a_floating_selection_is_put_down_first() {
     let (mut app, layer) = small("rgb", 8);
     app.run("select.rect", json!({"x": 22, "y": 22, "width": 8, "height": 8})).unwrap();
-    app.run("select.float", json!({"dx": 4, "dy": 0})).unwrap();
+    app.run("select.float", json!({"dx": 24, "dy": 0})).unwrap();
+    app.run(ID, json!({"shadow": 0})).unwrap();
     let state = app.session.active().unwrap();
-    let (document, history) = (state.doc.clone(), state.history.past_len());
-    let piece = photocraft_engine::float_cmds::floating(state).expect("the piece floats").clone();
-    assert!(live(&app), "the command is offered over a floating piece");
-
-    app.session.execute(ID, json!({})).expect_err("no success without an AI service");
-
-    let state = app.session.active().unwrap();
-    let remaining = photocraft_engine::float_cmds::floating(state).expect("the piece still floats");
-    assert_eq!((remaining.layer, remaining.offset), (layer, piece.offset), "the same piece at the same place");
-    assert!(std::sync::Arc::ptr_eq(&state.doc, &document), "the document is untouched");
-    assert_eq!(state.history.past_len(), history, "no History step");
+    assert!(photocraft_engine::float_cmds::floating(state).is_none());
+    assert!(state.doc.layer(layer).unwrap().surface().unwrap().rgba(50, 26)[3] > 0.99, "the piece is in the layer");
+    assert!(state.doc.layer(active(&app)).unwrap().surface().unwrap().rgba(50, 26)[3] > 0.99, "and in the result");
 }

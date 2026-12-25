@@ -57,6 +57,22 @@ pub const FILTERS: &[&str] = &[
     "filter.creative.retroDither",
     "filter.creative.triTone",
     "filter.creative.vignette",
+    "filter.parametric.bwVintage",
+    "filter.parametric.color",
+    "filter.parametric.duotone",
+    "filter.parametric.embroidery",
+    "filter.parametric.emboss",
+    "filter.parametric.halftone",
+    "filter.parametric.hologram",
+    "filter.parametric.oilPaint",
+    "filter.parametric.rain",
+    "filter.parametric.scratchPhoto",
+    "filter.parametric.snow",
+    "filter.parametric.vintagePhoto",
+    "filter.photo.colorVibrance",
+    "filter.photo.glow",
+    "filter.photo.light",
+    "filter.photo.lightSources",
 ];
 
 /// Whether a filter layer can hold `command`.
@@ -113,6 +129,8 @@ fn menu_of(command: &str) -> &'static [&'static str] {
         Some("stylize") => &["Layer", "New Filter Layer", "Stylize"],
         Some("other") => &["Layer", "New Filter Layer", "Other"],
         Some("creative") => &["Layer", "New Filter Layer", "Creative"],
+        Some("parametric") => &["Layer", "New Filter Layer", "Parametric"],
+        Some("photo") => &["Layer", "New Filter Layer", "Photo"],
         _ => &["Layer", "New Filter Layer"],
     }
 }
@@ -135,6 +153,7 @@ fn has_filter_layer(s: &Session) -> std::result::Result<(), String> {
 pub fn specs() -> Vec<CommandSpec> {
     let mut filters = crate::filters::specs();
     filters.extend(crate::creative_cmds::specs());
+    filters.extend(crate::parametric_cmds::specs());
     let mut v: Vec<CommandSpec> = FILTERS
         .iter()
         .filter_map(|&command| filters.iter().find(|f| f.id == command))

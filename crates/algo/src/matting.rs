@@ -214,6 +214,44 @@ pub fn gaussian_blur(src: &[f32], w: usize, h: usize, sigma: f32) -> Vec<f32> {
     gaussian_window(src, w, h, sigma, (0..w, 0..h))
 }
 
+/// [`gaussian_blur`] for wide blurs: above a sigma of 6 it blurs a picture made smaller and draws that large again.
+/// It takes about as long whatever the sigma. Past the border it goes on with the average of the last few pixels,
+/// where the exact one repeats the very last; away from there the two differ by about a hundredth.
+pub fn wide_blur(src: &[f32], w: usize, h: usize, sigma: f32) -> Vec<f32> {
+    let step = (sigma / 3.0) as usize;
+    if step < 2 || w == 0 || h == 0 {
+        return gaussian_blur(src, w, h, sigma);
+    }
+    let (sw, sh) = (w.div_ceil(step), h.div_ceil(step));
+    let mut small = Vec::with_capacity(sw * sh);
+    for y in (0..h).step_by(step) {
+        for x in (0..w).step_by(step) {
+            let across = x..(x + step).min(w);
+            let rows = y..(y + step).min(h);
+            let n = (across.len() * rows.len()) as f32;
+            small.push(rows.map(|y| src[y * w + across.start..y * w + across.end].iter().sum::<f32>()).sum::<f32>() / n);
+        }
+    }
+    let small = gaussian_blur(&small, sw, sh, sigma / step as f32);
+    // Where a pixel's middle lies between the middles of the small picture's pixels.
+    let between = |v: usize, most: usize| {
+        let p = ((v as f32 + 0.5) / step as f32 - 0.5).clamp(0.0, (most - 1) as f32);
+        let i = (p as usize).min(most - 1);
+        (i, (i + 1).min(most - 1), p - i as f32)
+    };
+    let columns: Vec<_> = (0..w).map(|x| between(x, sw)).collect();
+    let mut out = Vec::with_capacity(w * h);
+    for y in 0..h {
+        let (y0, y1, fy) = between(y, sh);
+        let (top, low) = (&small[y0 * sw..(y0 + 1) * sw], &small[y1 * sw..(y1 + 1) * sw]);
+        out.extend(columns.iter().map(|&(x0, x1, fx)| {
+            let (a, b) = (top[x0] + (top[x1] - top[x0]) * fx, low[x0] + (low[x1] - low[x0]) * fx);
+            a + (b - a) * fy
+        }));
+    }
+    out
+}
+
 /// Only columns in the output need a horizontal convolution. For the vertical pass those
 /// columns are needed above and below the output too, up to the kernel's radius.
 fn gaussian_window(src: &[f32], w: usize, h: usize, sigma: f32, (cols, rows): (Range<usize>, Range<usize>)) -> Vec<f32> {

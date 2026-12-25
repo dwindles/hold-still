@@ -81,6 +81,27 @@ fn the_arrow_keys_move_a_line_that_has_focus() {
 }
 
 #[test]
+fn a_peek_covers_the_canvas_with_the_old_picture_and_leaves_the_line_alone() {
+    let mut app = app();
+    let ctx = app.ctx().clone();
+    assert_eq!(offered(&app), Some(false));
+    testing::shown(&mut app);
+    peek(&mut app, &ctx, true);
+    let key = canvas_key(&app).unwrap();
+    let view = testing::view(&app).unwrap();
+    let shapes = pictures(&mut app);
+    let Some(egui::Shape::Mesh(mesh)) = shapes.last() else { panic!("a picture") };
+    assert!((mesh.vertices[2].pos - view.to_screen(Point::new(400.0, 300.0))).length() < 0.01, "to the far corner");
+    peek(&mut app, &ctx, false);
+    assert!(canvas_key(&app).is_none() && position(&app).is_none(), "letting go shows the picture as it is");
+    toggle(&mut app, json!({"on": true, "position": 0.25})).unwrap();
+    peek(&mut app, &ctx, true);
+    assert_eq!(canvas_key(&app), Some(key), "the same view as without the line");
+    peek(&mut app, &ctx, false);
+    assert_eq!((offered(&app), at(&app)), (Some(true), 0.25));
+}
+
+#[test]
 fn the_old_picture_lies_over_the_document_up_to_the_line() {
     let mut app = app();
     toggle(&mut app, json!({"on": true, "position": 0.25})).unwrap();

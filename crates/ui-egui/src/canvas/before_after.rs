@@ -39,6 +39,8 @@ const DETAIL_CELL: i32 = 256;
 pub(crate) struct BeforeAfter {
     /// The line's place, as a share of the document's width; the middle until it is first moved.
     at: Option<f64>,
+    /// The old picture covers the canvas while the Quick Compare button is held.
+    peek: bool,
     whole: Slot,
     detail: Slot,
 }
@@ -204,10 +206,29 @@ fn in_view(at: f64, view: &CanvasView, width: f64) -> f64 {
 
 /// Whether the comparison shows on the canvas of document `idx`, and its old picture.
 fn shown(app: &PhotocraftApp, idx: usize) -> Option<Arc<Document>> {
-    if !app.ui.view.before_after || app.session.active_index() != Some(idx) {
+    if !(app.ui.view.before_after || app.before_after.peek) || app.session.active_index() != Some(idx) {
         return None;
     }
     before_after_cmds::before(app.session.active()?)
+}
+
+/// Whether there is an old picture to compare the active document with, and whether the line shows.
+pub(crate) fn offered(app: &PhotocraftApp) -> Option<bool> {
+    let st = app.session.active()?;
+    before_after_cmds::before(st).map(|_| app.ui.view.before_after)
+}
+
+/// Shows the old picture over the whole canvas while `held`.
+pub(crate) fn peek(app: &mut PhotocraftApp, ctx: &egui::Context, held: bool) {
+    if app.before_after.peek != held {
+        app.before_after.peek = held;
+        ctx.request_repaint();
+    }
+}
+
+/// The line's place.
+fn end(app: &PhotocraftApp) -> f64 {
+    app.before_after.at.unwrap_or(0.5)
 }
 
 /// Turns the comparison on or off (`{"on": bool}`, else the other way) and puts the line at `position` (0 to 1).
@@ -235,7 +256,7 @@ pub(crate) fn position(app: &PhotocraftApp) -> Option<f64> {
 /// Shows the line over the canvas of document `idx`, and moves it.
 pub(crate) fn show_line(app: &mut PhotocraftApp, ui: &mut egui::Ui, rect: Rect, idx: usize) {
     let Some(space) = canvas_space(&craft::ui::runtime::env::Env::of(ui).view()) else { return };
-    if shown(app, idx).is_none() {
+    if app.before_after.peek || shown(app, idx).is_none() {
         return;
     }
     let size = app.session.documents()[idx].doc.size;
@@ -254,7 +275,7 @@ pub(crate) fn picture(app: &mut PhotocraftApp, ctx: &egui::Context, env: &craft:
     let Some(old) = shown(app, idx) else { return Vec::new() };
     let now = Arc::clone(&app.session.documents()[idx].doc);
     let placed = Placed::new(&old, &now);
-    let at = in_view(app.before_after.at.unwrap_or(0.5), view, placed.now.0);
+    let at = if app.before_after.peek { 1.0 } else { in_view(end(app), view, placed.now.0) };
     let display = super::display::canvas_display(app, &old, crate::monitor_status::view_display(app, ctx)).0;
     let size = (old.size.width.max(1), old.size.height.max(1));
     let wanted = |region: DRect, k: u32| Wanted { doc: Arc::clone(&old), display: display.clone(), region, k };
@@ -304,7 +325,9 @@ pub(crate) fn picture(app: &mut PhotocraftApp, ctx: &egui::Context, env: &craft:
 pub(crate) fn canvas_key(app: &PhotocraftApp) -> Option<(u64, usize)> {
     let idx = app.session.active_index()?;
     let old = shown(app, idx)?;
-    Some((app.before_after.at.unwrap_or(0.5).to_bits(), Arc::as_ptr(&old) as usize))
+    // Past the far edge, so it is another view than the line put there.
+    let at = if app.before_after.peek { 2.0 } else { end(app) };
+    Some((at.to_bits(), Arc::as_ptr(&old) as usize))
 }
 
 /// The part: the line, with its handle.

@@ -62,6 +62,7 @@ mod other2;
 pub mod paint;
 pub mod panorama;
 mod par;
+pub mod parametric;
 mod peel_frontier;
 pub mod perspective;
 mod photo_util;
@@ -616,6 +617,8 @@ pub enum FilterParams {
     },
     /// The creative effects pack and the game-asset texture filters (see [`creative`]).
     Creative(creative::Creative),
+    /// The parametric filters and photo tools (see [`parametric`]).
+    Parametric(parametric::Parametric),
 }
 
 impl FilterParams {
@@ -672,6 +675,8 @@ impl FilterParams {
             FilterParams::ChannelNoise(_) => Halo::Bounds,
             FilterParams::Convolution(_) => Halo::Bounds,
             FilterParams::Creative(effect) => effect.halo(),
+            // Their reach is a share of the picture: `halo_for` knows it.
+            FilterParams::Parametric(_) => Halo::Bounds,
             other => halo_ext(other),
         }
     }
@@ -681,6 +686,7 @@ impl FilterParams {
     pub fn halo_for(&self, bounds: Rect) -> Halo {
         match self {
             FilterParams::Relight { intensity, softness, .. } if *intensity != 0.0 => Halo::Radius(relight::halo_radius(*softness, bounds)),
+            FilterParams::Parametric(filter) => filter.halo(bounds),
             _ => self.halo(),
         }
     }
@@ -689,6 +695,9 @@ impl FilterParams {
     /// that can hold transparency, so callers turn the Background into a normal layer first and
     /// refuse a layer whose transparency is locked instead of putting the old alpha back.
     pub fn makes_transparency(&self) -> bool {
+        if let Self::Parametric(filter) = self {
+            return filter.makes_transparency();
+        }
         if let Self::ChannelNoise(params) = self {
             return params.amounts.last().is_some_and(|amount| *amount > 0.);
         }
@@ -821,6 +830,7 @@ impl FilterParams {
             FilterParams::DeInterlace { .. } => "De-Interlace",
             FilterParams::NtscColors => "NTSC Colors",
             FilterParams::Creative(effect) => effect.label(),
+            FilterParams::Parametric(filter) => filter.label(),
             FilterParams::FilterGallery { effects } => match effects.as_slice() {
                 [one] => one.filter.name(),
                 _ => "Filter Gallery",
@@ -1088,6 +1098,7 @@ pub fn kernel(params: &FilterParams, src: &Image, out: Rect, ctx: &Ctx) -> Vec<f
         FilterParams::NtscColors => video::ntsc(src, out, ctx),
         FilterParams::FilterGallery { effects } => artistic_fx::run(effects, src, out, ctx),
         FilterParams::Creative(effect) => creative::run(effect, src, out, ctx),
+        FilterParams::Parametric(filter) => parametric::run(filter, src, out, ctx),
     }
 }
 

@@ -201,3 +201,27 @@ fn the_update_button_lights_up_when_there_is_a_newer_release() {
     h.run_steps(2);
     assert!(h.state().ui.updates_open, "it runs Help > Check for Updates");
 }
+
+/// Quick Compare is there once there is something to compare: a click shows the line, and holding the button shows the
+/// old picture whole without that counting as a click.
+#[test]
+fn quick_compare_toggles_the_line_and_a_hold_only_looks() {
+    assert!(integrated_app(WINDOW, 1.0, |_| {}).query_by_label("Quick Compare").is_none(), "no document, no button");
+    let mut h = integrated_app(WINDOW, 1.0, with_unsaved_work);
+    h.get_by_label("Quick Compare").click();
+    h.run_steps(3);
+    assert!(h.state().ui.view.before_after);
+    h.get_by_label("Quick Compare").click();
+    h.run_steps(3);
+    assert!(!h.state().ui.view.before_after);
+
+    let middle = h.get_by_label("Quick Compare").rect().center();
+    let press = |down| egui::Event::PointerButton { pos: middle, button: egui::PointerButton::Primary, pressed: down, modifiers: egui::Modifiers::NONE };
+    h.event(egui::Event::PointerMoved(middle));
+    h.event(press(true));
+    h.run_steps(40);
+    assert!(crate::canvas::before_after::canvas_key(h.state()).is_some(), "the old picture shows while it is held");
+    h.event(press(false));
+    h.run_steps(3);
+    assert!(crate::canvas::before_after::canvas_key(h.state()).is_none() && !h.state().ui.view.before_after);
+}

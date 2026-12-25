@@ -22,12 +22,30 @@ const ONE_COLUMN: &[ColumnWidth] = &[ColumnWidth::fill(1.0)];
 const GRAIN: &str = "layer.newAdjustmentLayer.grain";
 
 /// The filter sections: a title and the filters under it, most used first.
-fn sections() -> [(&'static str, &'static [&'static str]); 5] {
+fn sections() -> [(&'static str, &'static [&'static str]); 7] {
     [
+        (tl!("Photo"), &["photo.light", "photo.colorVibrance", "photo.glow", "photo.lightSources"]),
         (tl!("Blur"), &["blur.gaussianBlur", "blur.motionBlur", "blur.boxBlur", "blur.surfaceBlur", "blur.blur", "blur.blurMore"]),
         (tl!("Noise"), &["noise.addNoise", GRAIN, "noise.median", "noise.despeckle", "noise.dustAndScratches"]),
         (tl!("Sharpen"), &["sharpen.smartSharpen", "sharpen.unsharpMask", "sharpen.sharpen", "sharpen.sharpenMore", "sharpen.sharpenEdges"]),
         (tl!("Effects"), &["creative.bloom", "creative.filmLook", "creative.vignette", "creative.triTone", "creative.retroDither"]),
+        (
+            tl!("Parametric"),
+            &[
+                "parametric.bwVintage",
+                "parametric.color",
+                "parametric.duotone",
+                "parametric.embroidery",
+                "parametric.emboss",
+                "parametric.halftone",
+                "parametric.hologram",
+                "parametric.oilPaint",
+                "parametric.rain",
+                "parametric.scratchPhoto",
+                "parametric.snow",
+                "parametric.vintagePhoto",
+            ],
+        ),
         (tl!("Stylize"), &["pixelate.mosaic", "stylize.emboss", "stylize.findEdges", "stylize.solarize", "other.highPass", "other.minimum", "other.maximum"]),
     ]
 }

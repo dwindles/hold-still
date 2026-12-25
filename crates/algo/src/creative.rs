@@ -198,36 +198,36 @@ pub(crate) fn run(effect: &Creative, src: &Image, out: Rect, ctx: &Ctx) -> Vec<f
 // ---------- shared ----------
 
 #[inline]
-fn lerp(a: f32, b: f32, t: f32) -> f32 {
+pub(crate) fn lerp(a: f32, b: f32, t: f32) -> f32 {
     a + (b - a) * t
 }
 
 #[inline]
-fn each(f: impl Fn(usize) -> f32) -> [f32; 3] {
+pub(crate) fn each(f: impl Fn(usize) -> f32) -> [f32; 3] {
     [f(0), f(1), f(2)]
 }
 
 #[inline]
-fn luma(c: [f32; 4]) -> f32 {
+pub(crate) fn luma(c: [f32; 4]) -> f32 {
     (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]).clamp(0.0, 1.0)
 }
 
 /// Adds light without passing white; values already brighter than white stay as they are.
 #[inline]
-fn screen(base: f32, light: f32) -> f32 {
+pub(crate) fn screen(base: f32, light: f32) -> f32 {
     let light = light.clamp(0.0, 1.0);
     if base >= 1.0 { base } else { 1.0 - (1.0 - base) * (1.0 - light) }
 }
 
 /// Contrast −1..1 around middle grey.
 #[inline]
-fn contrast_curve(v: f32, contrast: f32) -> f32 {
+pub(crate) fn contrast_curve(v: f32, contrast: f32) -> f32 {
     let k = if contrast >= 0.0 { 1.0 + contrast * 2.0 } else { 1.0 + contrast };
     ((v - 0.5) * k + 0.5).clamp(0.0, 1.0)
 }
 
 /// Runs `f(x, y, colour)` on every pixel of `out`, keeping its alpha.
-fn per_pixel(src: &Image, out: Rect, ctx: &Ctx, f: impl Fn(i32, i32, [f32; 4]) -> [f32; 3]) -> Vec<f32> {
+pub(crate) fn per_pixel(src: &Image, out: Rect, ctx: &Ctx, f: impl Fn(i32, i32, [f32; 4]) -> [f32; 3]) -> Vec<f32> {
     let n = src.ch;
     let mut res = src.crop(out);
     for (i, px) in res.chunks_exact_mut(n.max(1)).enumerate() {
@@ -240,7 +240,7 @@ fn per_pixel(src: &Image, out: Rect, ctx: &Ctx, f: impl Fn(i32, i32, [f32; 4]) -
 }
 
 /// Runs `f(x, y)` for every pixel of `out`; it returns the whole new pixel.
-fn generate(src: &Image, out: Rect, ctx: &Ctx, f: impl Fn(i32, i32) -> [f32; 4]) -> Vec<f32> {
+pub(crate) fn generate(src: &Image, out: Rect, ctx: &Ctx, f: impl Fn(i32, i32) -> [f32; 4]) -> Vec<f32> {
     let n = src.ch;
     let mut res = src.crop(out);
     for (i, px) in res.chunks_exact_mut(n.max(1)).enumerate() {
@@ -251,7 +251,7 @@ fn generate(src: &Image, out: Rect, ctx: &Ctx, f: impl Fn(i32, i32) -> [f32; 4])
 }
 
 /// Bilinear colour at `(x, y)` (pixel centres at `.5`), within the reference bounds.
-fn sample(src: &Image, ctx: &Ctx, x: f32, y: f32, edge: Edge) -> [f32; 4] {
+pub(crate) fn sample(src: &Image, ctx: &Ctx, x: f32, y: f32, edge: Edge) -> [f32; 4] {
     let mut buf = [0.0f32; MAXC];
     let n = src.ch.min(MAXC);
     src.sample(x, y, edge, ctx.bounds, ctx.alpha, &mut buf[..n]);
@@ -274,7 +274,7 @@ fn centre(b: Rect, c: (f32, f32)) -> (f32, f32) {
 }
 
 /// How far into the vignette a pixel is, 0..1.
-fn vignette_at(b: Rect, x: i32, y: i32, size: f32, softness: f32, roundness: f32) -> f32 {
+pub(crate) fn vignette_at(b: Rect, x: i32, y: i32, size: f32, softness: f32, roundness: f32) -> f32 {
     let (hw, hh) = ((b.width() as f32 / 2.0).max(1.0), (b.height() as f32 / 2.0).max(1.0));
     let (dx, dy) = (x as f32 + 0.5 - b.x0 as f32 - hw, y as f32 + 0.5 - b.y0 as f32 - hh);
     let r = hw.hypot(hh) / std::f32::consts::SQRT_2;
@@ -286,13 +286,13 @@ fn vignette_at(b: Rect, x: i32, y: i32, size: f32, softness: f32, roundness: f32
 }
 
 /// A blurred three-channel plane.
-struct Plane {
+pub(crate) struct Plane {
     rect: Rect,
     data: Vec<f32>,
 }
 
 impl Plane {
-    fn at(&self, x: i32, y: i32) -> [f32; 3] {
+    pub(crate) fn at(&self, x: i32, y: i32) -> [f32; 3] {
         if !self.rect.contains(x, y) {
             return [0.0; 3];
         }
@@ -302,7 +302,7 @@ impl Plane {
 }
 
 /// The part of the picture brighter than `threshold`, weighted by opacity and blurred.
-fn highlights(src: &Image, out: Rect, ctx: &Ctx, sigma: f32, threshold: f32) -> Plane {
+pub(crate) fn highlights(src: &Image, out: Rect, ctx: &Ctx, sigma: f32, threshold: f32) -> Plane {
     let win = out.inflate((sigma.max(0.0) * 3.0).ceil() as i32 + 4).intersect(&src.rect);
     let mut data = Vec::with_capacity(win.width() as usize * win.height() as usize * 3);
     for y in win.y0..win.y1 {
@@ -541,7 +541,7 @@ fn kaleidoscope(src: &Image, out: Rect, ctx: &Ctx, segments: f32, angle: f32, c:
 }
 
 /// A position outside the bounds reflected back into them.
-fn mirrored(b: Rect, x: f32, y: f32) -> (f32, f32) {
+pub(crate) fn mirrored(b: Rect, x: f32, y: f32) -> (f32, f32) {
     let fold = |v: f32, lo: i32, len: u32| {
         let len = (len as f32).max(1.0);
         let t = (v - lo as f32).rem_euclid(len * 2.0);
@@ -551,7 +551,7 @@ fn mirrored(b: Rect, x: f32, y: f32) -> (f32, f32) {
 }
 
 /// The centre and index of the pointy-top hexagon of radius `r` around `(x, y)`. From EffectCraft.
-fn hex_cell(x: f64, y: f64, r: f64) -> ((f64, f64), (i64, i64)) {
+pub(crate) fn hex_cell(x: f64, y: f64, r: f64) -> ((f64, f64), (i64, i64)) {
     let root = 3f64.sqrt();
     let (cx, cz) = ((root / 3.0 * x - y / 3.0) / r, (2.0 / 3.0 * y) / r);
     let cy = -cx - cz;

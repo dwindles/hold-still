@@ -1833,6 +1833,25 @@ const APPROXIMATE_AT_PROXY: &[&str] = &[
     "image.adjustments.shadowsHighlights",
 ];
 
+/// Filters whose dots, threads, drops and grain are sized by the picture: on this test's 64 x 64 px proxy they are
+/// smaller than a pixel. `picture_sized_details_preview_right_at_a_normal_size` checks them on a larger one.
+const SIZED_BY_THE_PICTURE: &[&str] = &[
+    "filter.parametric.bwVintage",
+    "filter.parametric.blockGlitch",
+    "filter.parametric.embroidery",
+    "filter.parametric.glass",
+    "filter.parametric.halftone",
+    "filter.parametric.hologram",
+    "filter.parametric.oilPaint",
+    "filter.parametric.pattern",
+    "filter.parametric.rain",
+    "filter.parametric.scratchPhoto",
+    "filter.parametric.snow",
+    "filter.parametric.vintagePhoto",
+    "filter.parametric.emboss",
+    "filter.photo.removeHaze",
+];
+
 /// Why a preview doesn't show what OK applies, if it doesn't: a clearly different result or
 /// features at another size on the smooth image, or (on the sharp and noisy images, where a
 /// sub-pixel radius can't show on a proxy) a filter that acts more strongly in the preview,
@@ -1853,8 +1872,10 @@ fn previews_at(command: &str, params: &Value) -> bool {
 /// sharp and noisy images, at the defaults and at small and large pixel sizes.
 #[test]
 fn every_preview_shows_what_ok_applies() {
-    let cases: Vec<_> =
-        previewed_cases().into_iter().filter(|(id, _, p)| previews_at(id, p) && preview_factor(id, p, 4) > 1 && !APPROXIMATE_AT_PROXY.contains(id)).collect();
+    let cases: Vec<_> = previewed_cases()
+        .into_iter()
+        .filter(|(id, _, p)| previews_at(id, p) && preview_factor(id, p, 4) > 1 && !APPROXIMATE_AT_PROXY.contains(id) && !SIZED_BY_THE_PICTURE.contains(id))
+        .collect();
     // One thread per test image: about 270 filter runs at 256 x 256.
     let bad: Vec<String> = std::thread::scope(|scope| {
         let runs: Vec<_> = test_images(256)
@@ -1876,6 +1897,31 @@ fn every_preview_shows_what_ok_applies() {
         runs.into_iter().flat_map(|r| r.join().unwrap()).collect()
     });
     assert!(bad.is_empty(), "previews that differ from the result:\n{}", bad.join("\n"));
+}
+
+/// The filters of [`SIZED_BY_THE_PICTURE`] change a picture of 1600 pixels about as much in the preview drawn at half
+/// its size as OK does. Single dots and drops may fall a pixel to the side, so only the strength is compared.
+#[test]
+fn picture_sized_details_preview_right_at_a_normal_size() {
+    let source = &waves(1600);
+    let bad: Vec<String> = std::thread::scope(|scope| {
+        let runs: Vec<_> = SIZED_BY_THE_PICTURE
+            .chunks(5)
+            .map(|ids| {
+                scope.spawn(move || {
+                    let mut source = PreviewSource::new(source.clone());
+                    let check = |id: &&str| {
+                        let k = preview_factor(id, &json!({}), 2);
+                        let e = if k > 1 { preview_error(&mut source, id, &json!({}), k)? } else { return None };
+                        (!(0.75..=1.35).contains(&e.change)).then(|| format!("{id}: {e:?}"))
+                    };
+                    ids.iter().filter_map(check).collect::<Vec<_>>()
+                })
+            })
+            .collect();
+        runs.into_iter().flat_map(|r| r.join().unwrap()).collect()
+    });
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
 }
 
 /// #11338: Clouds and Difference Clouds with seed 0 draw new clouds on every run, so their dialog

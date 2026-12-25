@@ -1424,10 +1424,10 @@ pub fn specs() -> Vec<CommandSpec> {
         ),
         CommandSpec {
             id: blend_into_scene::ID,
-            label: "AI Blend into Scene",
+            label: "Harmonize into Scene…",
             menu: &["Layer"],
             shortcut: None,
-            params: "{} (blends the active layer into the layers below it through the shared AI layer's image.harmonize capability; fails, leaving the document unchanged, while no AI service is set up for it)",
+            params: blend_into_scene::PARAMS,
             enabled: blend_into_scene::enabled,
             run: blend_into_scene::run,
             journal: true,

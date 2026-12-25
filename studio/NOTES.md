@@ -17,6 +17,12 @@ Based on storytold/photocraft e6f1498 (MIT OR Apache-2.0).
   filter layers (`engine-core/src/filter_layer.rs`). A filter added to `FILTERS` needs a button there; a test checks it.
 - Color Range's Layer list: `ui-egui/src/dialogs/color_range_ui/window.rs` hosts the shared controls with the extra row;
   the command's `layer` param is in `selection_cmds.rs` (`layer_alone`).
+- Filter › Parametric and Filter › Photo: engine `algo/src/parametric.rs` with `parametric/photo.rs` and `parametric/weather.rs`,
+  commands `parametric_cmds.rs`. The declared parameters are the only list of settings: numbers, colours and the mode reach the
+  filter in the order they are declared. Lengths are thousandths of the picture's shorter side, so previews need no scaling.
+  `fxutil::smoothstep` only rises: write a fall as `1.0 - smoothstep(..)`.
+- Harmonize into Scene: `layer_menu_cmds/blend_into_scene.rs` (upstream's command, which had no service to run it). AI Denoise,
+  Refine Cutout Edges, Blend Layer Transition and Clean Up Layers: `scene_cmds.rs`. Quick Compare: `panels/title_bar.rs`.
 - An updater of its own: `ui-egui/src/own_update.rs`.
 
 ## Updates
@@ -89,6 +95,14 @@ More than about 5 jobs fills 32 GB of memory.
 
 - AI image generation (would need the user's own service key).
 - The app is not signed, so Windows warns about an unknown publisher.
+
+## Since 0.25.0 (25 December 2026, not released)
+
+The Parametric and Photo filters, Harmonize into Scene, AI Denoise, the cutout edge, transition and layer clean-up commands and
+Quick Compare. Clippy with `-D warnings` on `algo`, `engine-core`, `engine`, `ui-egui` and the app, `xtask layers`, `panel-commands`
+and the parity list pass. The library tests of `engine-core` and `ui-egui` ran whole; what failed passes on its own or is listed
+below. A full run beside a compile runs out of working memory and fails tests for that alone. AI Denoise takes about 18 seconds
+for 750 x 750 pixels.
 
 ## Test state (24 December 2026, 0.25.0, Windows, Microsoft toolchain)
 

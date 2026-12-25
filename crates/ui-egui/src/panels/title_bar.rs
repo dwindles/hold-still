@@ -9,8 +9,8 @@ use crate::updates_ui::Offer;
 
 // ----------------------------------------------------------------------------- title bar
 
-/// The app's top bar, in the shell's title slot: brand mark, menus, the document title and, at its far end, the
-/// update button ([`update_button`]). Nothing else sits there, as in the reference application: the workspace switcher,
+/// The app's top bar, in the shell's title slot: brand mark, menus, the document title and, at its far end, Quick
+/// Compare ([`compare_button`]) and the update button ([`update_button`]). Nothing else sits there, as in the reference application: the workspace switcher,
 /// command search and appearance mode live in Window › Workspace, Edit › Search and Window › Appearance (#13577).
 /// The framework `TitleBar` follows the window's frame: with the app's own frame (Windows and Linux) it is also the
 /// window's title bar and the caption buttons take its ends; with the system's frame it shows the content and no title.
@@ -18,6 +18,8 @@ pub fn title_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
     let title = title_text(app);
     let offer = crate::updates_ui::offer(app);
     let mut update = false;
+    let compare = crate::canvas::before_after::offered(app);
+    let mut pressed = None;
     let out = TitleBar::new().show_titled(
         ui,
         Title::new(title),
@@ -29,11 +31,22 @@ pub fn title_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
             }
         },
         |ui, _| {
+            if let Some(on) = compare {
+                pressed = Some(compare_button(ui, on));
+            }
             if let Some(offer) = &offer {
                 update |= update_button(ui, offer);
             }
         },
     );
+    let held = pressed.as_ref().is_some_and(|p| p.held);
+    crate::canvas::before_after::peek(app, ui.ctx(), held);
+    if pressed.is_some_and(|p| p.clicked)
+        && let Err(e) = crate::menus::invoke(app, ui.ctx(), crate::canvas::before_after::COMMAND, serde_json::json!({}))
+    {
+        app.ui.status = e;
+        app.ui.status_error = true;
+    }
     if update && let Err(e) = crate::menus::invoke(app, ui.ctx(), "help.checkForUpdates", serde_json::json!({})) {
         app.ui.status = e;
         app.ui.status_error = true;
@@ -42,6 +55,34 @@ pub fn title_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
     if out.close_requested {
         let _ = crate::menus::invoke(app, ui.ctx(), "file.exit", serde_json::json!({}));
     }
+}
+
+/// What the pointer did to the Quick Compare button.
+struct Pressed {
+    clicked: bool,
+    held: bool,
+}
+
+/// How long the Quick Compare button is held before the old picture covers the canvas, in seconds.
+const HOLD: f32 = 0.25;
+
+/// Quick Compare: a click draws a line between the old picture and the new one that can be dragged, and holding the
+/// button shows the old picture whole until it is let go. `on` is whether the line shows.
+fn compare_button(ui: &mut egui::Ui, on: bool) -> Pressed {
+    let name = tl!("Quick Compare");
+    let tip = tl!("Quick Compare: click for a line between before and after, hold to see before");
+    let button = IconButton::new(IconId::new("split_vertical")).label(name).tooltip(tip).selected(on).show(ui);
+    let down = button.is_pointer_button_down_on();
+    let since = ui.input(|i| i.pointer.press_start_time().map_or(0.0, |t| (i.time - t) as f32));
+    if down {
+        ui.ctx().request_repaint_after(std::time::Duration::from_millis(40));
+    }
+    let id = egui::Id::unique("quick-compare-held");
+    let was = ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
+    let held = down && since >= HOLD;
+    ui.data_mut(|d| d.insert_temp(id, held));
+    // Letting go after a look is not a click.
+    Pressed { clicked: button.clicked() && !was, held }
 }
 
 /// The update button: a plain icon while there is nothing new, and a filled button saying Update once a newer release is

@@ -22,12 +22,18 @@ may warn about an unknown publisher the first time.
 | Where | What |
 |---|---|
 | Filter › Creative | Bloom, Color Fringe, Film Look, Glitch, Hex Mirror, Kaleidoscope, Light Burst, Pixel Sort, Retro Dither, Tri-Tone, Tube Screen, Vignette |
+| Filter › Parametric | 21 effects that look the same at any size: Black and White Vintage, Block Glitch, Chromatic Aberration, Color, Distortion, Duotone, Embroidery, Color Emboss, Glass, Halftone, Hologram, Oil Painting, Pattern Generator, Pixelate, Rain, Scratched Photo, Snow, Spherify, Sticker, Symmetry, Vintage Photo |
+| Filter › Photo | Remove Haze and Glare, Remove Blemishes, Light Sources (up to three lamps), Glow, Light, Color and Vibrance, Camera Angle, Wrap Around Object |
 | Filter › Game Textures | Make Seamless, Normal Map |
 | Layer › Looks | Twelve one-click color looks, made of ordinary adjustment layers you can edit afterwards |
 | File › Export › Social Sizes | One picture saved at up to eleven common post, story, banner and thumbnail sizes, with an optional file size limit |
 | Image › Thumbnail Maker | Cuts out the person, adds a big title, badge, outline and background, and makes an editable thumbnail in five sizes |
 | Image › AI Cutout | Hides everything but the main person or object, with an editable mask |
 | Image › AI Enlarge | Makes a picture 2 or 4 times larger and draws in fine detail |
+| Image › AI Denoise | Clears noise and JPEG blocks into a new layer |
+| Layer › Harmonize into Scene | Matches a pasted layer to the picture below it in color and light, with a shadow and a reflection |
+| Layer › Refine Cutout Edges, Blend Layer Transition, Clean Up Layers | Cleaner hair and edges, a soft fade into the layers below, and empty layers deleted and unnamed ones named |
+| Quick Compare, beside the Update button | Click for a line between before and after, hold to see before |
 | View › Before and After, File › Export › Before and After | A line to drag between the original and the edit, saved as a picture, an MP4 or a GIF |
 | File › Show Pictures on .still Files | In Windows, folders show the picture on each `.still` file, and a double-click opens it |
 | File › Export › Sprite Sheet, Image › Sprites | Pack layers into a sheet with a JSON frame list, or slice a sheet into layers |
