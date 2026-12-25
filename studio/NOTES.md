@@ -25,7 +25,8 @@ The app checks the releases of `UPDATE_REPO` in `brand.rs` at start and from Hel
 repository has to be public for that. A portable copy of a build without it can name one in
 `update-source.txt` (`owner/name`) beside the program. A release needs a tag such as `v0.24.7`, higher than the running version, and a file
 named `hold-still-0.24.7-windows-x64-portable.zip` with `Hold Still.exe` in it. `ai-models` can stay out of that zip:
-files that are not in it are kept. The download is compared with the SHA-256 GitHub publishes. The app is
+files that are not in it are kept. The download is compared with the SHA-256 GitHub publishes. A release also needs `Download-Hold-Still.zip`, under
+exactly that name: holdonquietly.com links to it in the latest release. The app is
 not code-signed, so whoever controls the repository controls the updates.
 
 ## The name

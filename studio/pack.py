@@ -3,7 +3,8 @@
     python studio/pack.py <photocraft.exe> <still_preview.dll> <models folder> <output folder>
 
 Writes <output>/Hold Still (the app's folder) and the two files a release needs:
-- Download-Hold-Still-<version>.zip, the whole folder, for a first download;
+- Download-Hold-Still.zip, the whole folder, for a first download. The site links to this name in the latest release,
+  so it has no version in it;
 - hold-still-<version>-windows-x64-portable.zip, which the updater fetches. It leaves out the AI models: an update
   keeps files that are not in it.
 """
@@ -30,7 +31,7 @@ for name in ("cutout.onnx", "enlarge.onnx"):
     shutil.copyfile(models / name, app / "ai-models" / name)
 
 update = out / f"hold-still-{version}-windows-x64-portable.zip"
-full = out / f"Download-Hold-Still-{version}.zip"
+full = out / "Download-Hold-Still.zip"
 models_too = [*files, "ai-models/cutout.onnx", "ai-models/enlarge.onnx"]
 for path, prefix, names in ((update, "", files), (full, "Hold Still/", models_too)):
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:

@@ -12,7 +12,7 @@ team and its contributors, who wrote almost all of it. It is not made or endorse
 
 ## Download
 
-For 64-bit Windows: get `Download-Hold-Still-<version>.zip` from the
+For 64-bit Windows: get `Download-Hold-Still.zip` from the
 [latest release](https://github.com/dwindles/hold-still/releases/latest), extract all of it, and open
 `Hold Still.exe`. There is nothing to install, and it updates itself. The app isn't code-signed, so Windows
 may warn about an unknown publisher the first time.
