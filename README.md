@@ -34,6 +34,7 @@ may warn about an unknown publisher the first time.
 | Layer › Harmonize into Scene | Matches a pasted layer to the picture below it in color and light, with a shadow and a reflection |
 | Layer › Refine Cutout Edges, Blend Layer Transition, Clean Up Layers | Cleaner hair and edges, a soft fade into the layers below, and empty layers deleted and unnamed ones named |
 | Quick Compare, beside the Update button | Click for a line between before and after, hold to see before |
+| Export PNG, beside Quick Compare | Saves a flat PNG without the File menu. It follows the format picked in Export Preferences |
 | View › Before and After, File › Export › Before and After | A line to drag between the original and the edit, saved as a picture, an MP4 or a GIF |
 | File › Show Pictures on .still Files | In Windows, folders show the picture on each `.still` file, and a double-click opens it |
 | File › Export › Sprite Sheet, Image › Sprites | Pack layers into a sheet with a JSON frame list, or slice a sheet into layers |

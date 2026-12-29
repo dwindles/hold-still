@@ -13,6 +13,17 @@ const WINDOW: egui::Vec2 = vec2(1100.0, 600.0);
 /// The whole app in a window of `size` points at `pixels_per_point` whose frame the app draws (the Windows decision),
 /// with `setup` run on the app before the first frame.
 fn integrated_app(size: egui::Vec2, pixels_per_point: f32, setup: impl FnOnce(&mut PhotocraftApp) + 'static) -> Harness<'static, Box<PhotocraftApp>> {
+    integrated_app_with(size, pixels_per_point, crate::Services::default(), setup)
+}
+
+/// [`integrated_app`] with `services` in place of none.
+fn integrated_app_with(
+    size: egui::Vec2,
+    pixels_per_point: f32,
+    services: crate::Services,
+    setup: impl FnOnce(&mut PhotocraftApp) + 'static,
+) -> Harness<'static, Box<PhotocraftApp>> {
+    let mut services = Some(services);
     let mut setup = Some(setup);
     let mut h = Harness::builder().with_size(size).with_pixels_per_point(pixels_per_point).with_max_steps(64).build_eframe(move |cc| {
         let desktop = Desktop::detect(Backend::X11);
@@ -20,7 +31,7 @@ fn integrated_app(size: egui::Vec2, pixels_per_point: f32, setup: impl FnOnce(&m
         PhotocraftApp::setup_window(&cc.egui_ctx, Default::default(), decision, None);
         let mut session = photocraft_engine::Session::new();
         session.edit_prefs(|p| p.general.auto_show_home_screen = false);
-        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), session, crate::Services::default());
+        let mut app = PhotocraftApp::with_context(cc.egui_ctx.clone(), session, services.take().unwrap_or_default());
         if let Some(setup) = setup.take() {
             setup(&mut app);
         }
@@ -224,4 +235,46 @@ fn quick_compare_toggles_the_line_and_a_hold_only_looks() {
     h.event(press(false));
     h.run_steps(3);
     assert!(crate::canvas::before_after::canvas_key(h.state()).is_none() && !h.state().ui.view.before_after);
+}
+
+/// The app with a document, a save dialog that waits and an exporter, in a window `width` points wide.
+fn exporting_app(
+    width: f32,
+    setup: impl FnOnce(&mut PhotocraftApp) + 'static,
+) -> (Harness<'static, Box<PhotocraftApp>>, std::sync::Arc<craft::host::ScriptedFiles>) {
+    let files = std::sync::Arc::new(craft::host::ScriptedFiles::held());
+    let services = crate::Services {
+        export: Some(Box::new(|_: &photocraft_doc::Document, _: &str, _: &crate::ExportSettings| Ok((Vec::new(), Vec::new())))),
+        files: Some(files.clone()),
+        ..Default::default()
+    };
+    (integrated_app_with(vec2(width, 600.0), 1.0, services, setup), files)
+}
+
+/// The export button saves without the File menu: it is there once a document is open, a click asks where to save, and
+/// its text names the format that is written.
+#[test]
+fn the_export_button_asks_where_to_save_the_picture() {
+    let (none, _) = exporting_app(1100.0, |_| {});
+    assert!(none.query_by_label("Export PNG").is_none(), "no document, no button");
+
+    let (mut h, files) = exporting_app(1100.0, with_unsaved_work);
+    assert!(painted(&h, "Export PNG").is_some_and(|(_, cut)| !cut), "the text is drawn whole");
+    h.get_by_label("Export PNG").click();
+    h.run_steps(3);
+    assert_eq!(files.open(), 1, "the save dialog is open: {}", h.state().ui.status);
+
+    h.state_mut().run("prefs.set", json!({"path": "export.quickExportFormat", "value": "jpg"})).unwrap();
+    h.run_steps(2);
+    assert!(h.query_by_label("Export JPG").is_some() && h.query_by_label("Export PNG").is_none(), "the text follows the format");
+}
+
+/// In a narrow window the button is an icon, and it still exports.
+#[test]
+fn the_export_button_is_an_icon_in_a_narrow_window() {
+    let (mut h, files) = exporting_app(900.0, with_unsaved_work);
+    assert!(painted(&h, "Export PNG").is_none(), "no text is drawn");
+    h.get_by_label("Export PNG").click();
+    h.run_steps(3);
+    assert_eq!(files.open(), 1);
 }

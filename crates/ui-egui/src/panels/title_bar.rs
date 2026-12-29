@@ -10,7 +10,7 @@ use crate::updates_ui::Offer;
 // ----------------------------------------------------------------------------- title bar
 
 /// The app's top bar, in the shell's title slot: brand mark, menus, the document title and, at its far end, Quick
-/// Compare ([`compare_button`]) and the update button ([`update_button`]). Nothing else sits there, as in the reference application: the workspace switcher,
+/// Compare ([`compare_button`]), Quick Export ([`export_button`]) and the update button ([`update_button`]). Nothing else sits there, as in the reference application: the workspace switcher,
 /// command search and appearance mode live in Window › Workspace, Edit › Search and Window › Appearance (#13577).
 /// The framework `TitleBar` follows the window's frame: with the app's own frame (Windows and Linux) it is also the
 /// window's title bar and the caption buttons take its ends; with the system's frame it shows the content and no title.
@@ -20,6 +20,8 @@ pub fn title_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
     let mut update = false;
     let compare = crate::canvas::before_after::offered(app);
     let mut pressed = None;
+    let export = export_label(app);
+    let mut exported = false;
     let out = TitleBar::new().show_titled(
         ui,
         Title::new(title),
@@ -34,6 +36,9 @@ pub fn title_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
             if let Some(on) = compare {
                 pressed = Some(compare_button(ui, on));
             }
+            if let Some(label) = &export {
+                exported = export_button(ui, label.clone());
+            }
             if let Some(offer) = &offer {
                 update |= update_button(ui, offer);
             }
@@ -41,15 +46,12 @@ pub fn title_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
     );
     let held = pressed.as_ref().is_some_and(|p| p.held);
     crate::canvas::before_after::peek(app, ui.ctx(), held);
-    if pressed.is_some_and(|p| p.clicked)
-        && let Err(e) = crate::menus::invoke(app, ui.ctx(), crate::canvas::before_after::COMMAND, serde_json::json!({}))
-    {
-        app.ui.status = e;
-        app.ui.status_error = true;
-    }
-    if update && let Err(e) = crate::menus::invoke(app, ui.ctx(), "help.checkForUpdates", serde_json::json!({})) {
-        app.ui.status = e;
-        app.ui.status_error = true;
+    let clicks = [(pressed.is_some_and(|p| p.clicked), crate::canvas::before_after::COMMAND), (exported, EXPORT), (update, "help.checkForUpdates")];
+    for (_, command) in clicks.into_iter().filter(|(clicked, _)| *clicked) {
+        if let Err(e) = crate::menus::invoke(app, ui.ctx(), command, serde_json::json!({})) {
+            app.ui.status = e;
+            app.ui.status_error = true;
+        }
     }
     // The bar never closes the window: File › Exit asks about unsaved work first.
     if out.close_requested {
@@ -83,6 +85,33 @@ fn compare_button(ui: &mut egui::Ui, on: bool) -> Pressed {
     ui.data_mut(|d| d.insert_temp(id, held));
     // Letting go after a look is not a click.
     Pressed { clicked: button.clicked() && !was, held }
+}
+
+/// What the export button runs: File › Export › Quick Export as PNG.
+const EXPORT: &str = "file.export.quickExportAsPng";
+
+/// The window width in points below which the export button is an icon alone, so the menus keep their room.
+const EXPORT_TEXT_FROM: f32 = 1000.0;
+
+/// The export button's text while there is a document to export. It names the format Export Preferences has Quick
+/// Export write, which is PNG until that is changed, so the button never promises another file than it saves.
+fn export_label(app: &PhotocraftApp) -> Option<String> {
+    crate::menus::is_enabled(app, EXPORT).then(|| {
+        let export = &app.session.prefs().export;
+        let format = crate::menus::quick_export_format_name(cfg!(target_arch = "wasm32"), export.quick_export_format, export.png_smaller_file);
+        crate::i18n::fmt(tl!("Export {format}"), &[("format", format)])
+    })
+}
+
+/// Saves the picture as a flat file without a trip through the File menu. Whether it was clicked.
+fn export_button(ui: &mut egui::Ui, label: String) -> bool {
+    // Drawn as an arrow down into a tray. The one named export is nearly the Share button's, right below.
+    let icon = IconId::new("import");
+    if ui.ctx().content_rect().width() < EXPORT_TEXT_FROM {
+        return IconButton::new(icon).label(label.clone()).tooltip(label).show(ui).clicked();
+    }
+    let tip = tl!("Save the picture as it looks now, in one flat file");
+    Button::new(label).icon(icon).variant(Variant::GHOST).tooltip(tip).show(ui).clicked()
 }
 
 /// The update button: a plain icon while there is nothing new, and a filled button saying Update once a newer release is

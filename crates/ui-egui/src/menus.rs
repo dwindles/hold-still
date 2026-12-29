@@ -34,7 +34,7 @@ pub use bar::menu_bar;
 pub use invoke::invoke;
 pub(crate) use invoke::{frame_convert_row, invoke_typed, invoke_unguarded, panel_alias, paste_clipboard_text_into_type_edit};
 pub use items::{MenuModel, base_rows, is_live, menu_rows, model, row};
-pub(crate) use items::{SHOW_ALL_ITEM, ShowAll, holdings, menu_tint, show_all_path};
+pub(crate) use items::{SHOW_ALL_ITEM, ShowAll, holdings, menu_tint, quick_export_format_name, show_all_path};
 #[cfg(test)]
 pub(crate) use items::{fresh_bar, model_id};
 #[cfg(test)]
@@ -363,7 +363,7 @@ mod quick_export_label_tests {
     #[test]
     fn the_web_label_stays_png_and_desktop_names_the_format() {
         use photocraft_engine::prefs::QuickExportFormat as F;
-        let name = items::quick_export_format_name;
+        let name = quick_export_format_name;
         for (format, smaller) in [(F::Png, true), (F::Png, false), (F::Jpg, true), (F::Jpg, false)] {
             assert_eq!(name(true, format, smaller), "PNG", "{format:?} {smaller}");
         }

@@ -22,7 +22,8 @@ Based on storytold/photocraft e6f1498 (MIT OR Apache-2.0).
   filter in the order they are declared. Lengths are thousandths of the picture's shorter side, so previews need no scaling.
   `fxutil::smoothstep` only rises: write a fall as `1.0 - smoothstep(..)`.
 - Harmonize into Scene: `layer_menu_cmds/blend_into_scene.rs` (upstream's command, which had no service to run it). AI Denoise,
-  Refine Cutout Edges, Blend Layer Transition and Clean Up Layers: `scene_cmds.rs`. Quick Compare: `panels/title_bar.rs`.
+  Refine Cutout Edges, Blend Layer Transition and Clean Up Layers: `scene_cmds.rs`. Quick Compare
+  and the Export PNG button: `panels/title_bar.rs`.
 - An updater of its own: `ui-egui/src/own_update.rs`.
 
 ## Updates
