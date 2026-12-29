@@ -97,7 +97,7 @@ More than about 5 jobs fills 32 GB of memory.
 - AI image generation (would need the user's own service key).
 - The app is not signed, so Windows warns about an unknown publisher.
 
-## Since 0.25.0 (25 December 2026, not released)
+## New in 0.26.0 (29 December 2026)
 
 The Parametric and Photo filters, Harmonize into Scene, AI Denoise, the cutout edge, transition and layer clean-up commands and
 Quick Compare. Clippy with `-D warnings` on `algo`, `engine-core`, `engine`, `ui-egui` and the app, `xtask layers`, `panel-commands`
